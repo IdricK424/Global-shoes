@@ -108,3 +108,22 @@ CREATE TABLE Avis (
     FOREIGN KEY (id_user) REFERENCES Utilisateur(id_user),
     FOREIGN KEY (id_produit) REFERENCES Produit(id_produit)
 );
+
+-- Table  pour relier une commande à ses produits
+CREATE TABLE Commande_Produit (
+    id_commande INT NOT NULL,
+    id_produit INT NOT NULL,
+    quantite INT NOT NULL CHECK (quantite > 0),
+    prix_unitaire DECIMAL(10,2) NOT NULL,
+    PRIMARY KEY (id_commande, id_produit),
+    FOREIGN KEY (id_commande) REFERENCES Commande(id_commande),
+    FOREIGN KEY (id_produit) REFERENCES Produit(id_produit)
+);
+
+-- Pour un historique des retours de commandes
+CREATE TABLE Journal_Retour (
+    id_journal INT AUTO_INCREMENT PRIMARY KEY,
+    id_retour INT NOT NULL,
+    message VARCHAR(255) NOT NULL,
+    date_log DATETIME DEFAULT CURRENT_TIMESTAMP
+);
