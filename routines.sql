@@ -140,3 +140,46 @@ BEGIN
 END$$
 
 DELIMITER ;
+
+DELIMITER $$
+
+CREATE PROCEDURE HistoriqueTransactionsUtilisateur(
+    IN p_email VARCHAR(150)
+)
+BEGIN
+    DECLARE v_id_user INT;
+
+    -- Chercher l'utilisateur à partir de son adresse courriel
+    SELECT id_user
+    INTO v_id_user
+    FROM Utilisateur
+    WHERE email = p_email
+    LIMIT 1;
+
+    -- Vérifier si l'utilisateur existe
+    IF v_id_user IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Aucun utilisateur trouve avec cette adresse courriel.';
+    END IF;
+
+    -- Fonction qui Retourne l'historique des transactions
+    SELECT
+        u.nom,
+        u.prenom,
+        u.email,
+        c.id_commande,
+        c.date_commande,
+        p.nom AS article_achete,
+        cp.prix_unitaire,
+        cp.quantite,
+        (cp.prix_unitaire * cp.quantite) AS sous_total,
+        c.statut
+    FROM Utilisateur u
+    JOIN Commande c ON u.id_user = c.id_user
+    JOIN Commande_Produit cp ON c.id_commande = cp.id_commande
+    JOIN Produit p ON cp.id_produit = p.id_produit
+    WHERE u.id_user = c.id_user
+    ORDER BY c.date_commande DESC, c.id_commande DESC, p.nom ASC;
+END$$
+
+DELIMITER ;

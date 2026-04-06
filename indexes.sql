@@ -18,3 +18,7 @@ CREATE INDEX idx_stock_produit ON Stock(id_produit);
 
 CREATE INDEX idx_avis_user ON Avis(id_user);
 CREATE INDEX idx_avis_produit ON Avis(id_produit);
+
+CREATE INDEX idx_retour_commande ON Retour(id_commande);
+CREATE INDEX idx_retour_date ON Retour(date_retour);
+CREATE INDEX idx_commande_statut ON Commande(statut);
