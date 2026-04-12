@@ -5,7 +5,7 @@ Projet de GLO-2005
 
 1. Installer Python et XAMPP
 2. Lancer MySQL dans XAMPP
-3. Copier config.example.py en config.py et remplir les identifiants
+3. Copier config_example.py en config.py et remplir les identifiants
 4. Importer les fichiers SQL dans cet ordre :
    - database/schema.sql
    - database/procedures.sql

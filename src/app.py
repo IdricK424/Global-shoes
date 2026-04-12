@@ -336,6 +336,37 @@ def retirer_du_panier():
     except Exception as e:
         return jsonify({'erreur': str(e)}), 500
 
+@app.route('/panier/diminuer', methods=['PUT'])
+@login_requis
+def diminuer_quantite():
+    try:
+        donnees = request.get_json()
+        id_produit = donnees.get('id_produit')
+        quantite = donnees.get('quantite')
+        id_user = session['id_user']
+
+        if not valider_entier_positif(id_produit) or not valider_entier_positif(quantite):
+            return jsonify({'erreur': 'Valeurs invalides'}), 400
+
+        panier = execute_query(
+            "SELECT id_panier FROM Panier WHERE id_user = %s",
+            (id_user,), fetch=True
+        )
+
+        if not panier:
+            return jsonify({'erreur': 'Panier introuvable'}), 404
+
+        call_procedure(
+            'diminuer_quantite_panier',
+            (panier[0]['id_panier'], int(id_produit), int(quantite))
+        )
+
+        return jsonify({'message': 'Quantité diminuée'}), 200
+
+    except Exception as e:
+        return jsonify({'erreur': str(e)}), 500
+
+
 
 # =================================================================
 # COMMANDES
