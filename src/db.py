@@ -1,13 +1,8 @@
 import mysql.connector
 from mysql.connector import Error
+from config import DB_CONFIG
 
 # Configuration de la connexion à la base de données
-DB_CONFIG = {
-    'host': 'localhost',
-    'database': 'boutique',  # Nom exact de ta BD dans phpMyAdmin
-    'user': 'root',          # Ton utilisateur MySQL
-    'password': ''           # Ton mot de passe (vide par défaut avec XAMPP)
-}
 
 def get_connection():
     """
