@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catalogue — Global Shoes & Accessories</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        .catalogue-entete {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 2.5rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .catalogue-entete h1 { margin-bottom: 0.25rem; }
+        .catalogue-entete p { color: var(--gris-moyen); font-size: 0.9rem; }
+        .filtres { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 2rem; align-items: center; }
+        .filtre-btn {
+            padding: 0.45rem 1.1rem;
+            border: 1px solid var(--gris-clair);
+            border-radius: 20px;
+            font-size: 0.8rem;
+            letter-spacing: 0.06em;
+            cursor: pointer;
+            background: transparent;
+            color: var(--gris-fonce);
+            font-family: var(--font-corps);
+            transition: all var(--transition);
+        }
+        .filtre-btn:hover, .filtre-btn.actif {
+            background-color: var(--noir);
+            color: var(--blanc);
+            border-color: var(--noir);
+        }
+        .recherche-conteneur { position: relative; max-width: 280px; }
+        .recherche-conteneur input {
+            padding: 0.5rem 1rem 0.5rem 2.4rem;
+            border: 1px solid var(--gris-clair);
+            border-radius: 20px;
+            font-family: var(--font-corps);
+            font-size: 0.85rem;
+            background: transparent;
+            width: 100%;
+            transition: border-color var(--transition);
+        }
+        .recherche-conteneur input:focus { outline: none; border-color: var(--or); }
+        .recherche-conteneur .icone-recherche {
+            position: absolute;
+            left: 0.8rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--gris-moyen);
+            font-size: 0.9rem;
+            pointer-events: none;
+        }
+        .aucun-resultat { text-align: center; padding: 4rem 2rem; color: var(--gris-moyen); }
+        .aucun-resultat p:first-child { font-family: var(--font-titre); font-size: 1.5rem; margin-bottom: 0.5rem; color: var(--noir); }
+    </style>
+</head>
+<body>
+    <nav class="navbar" role="navigation" aria-label="Navigation principale">
+        <a href="/page/catalogue" class="navbar__logo">Global <span>Shoes</span></a>
+        <div class="navbar__links">
+            <a href="/page/catalogue" class="actif">Catalogue</a>
+            <a href="/page/panier">
+                <span class="navbar__panier-badge">
+                    Panier
+                    <span class="badge" aria-label="Articles dans le panier">0</span>
+                </span>
+            </a>
+            <a href="/page/commandes">Mes commandes</a>
+            <a href="#" id="lien-deconnexion">Déconnexion</a>
+        </div>
+    </nav>
+
+    <main>
+        <div class="conteneur">
+            <div class="catalogue-entete">
+                <div>
+                    <h1>Catalogue</h1>
+                    <p id="compteur-produits">Chargement…</p>
+                </div>
+                <div class="recherche-conteneur">
+                    <span class="icone-recherche">&#x2315;</span>
+                    <input type="search" id="champ-recherche" placeholder="Rechercher un produit…" aria-label="Recherche">
+                </div>
+            </div>
+
+            <div class="filtres" role="group" aria-label="Filtrer par catégorie">
+                <button class="filtre-btn actif" data-categorie="" onclick="filtrerCategorie(this, '')">Tous</button>
+            </div>
+
+            <div id="alerte" class="alerte" role="alert"></div>
+
+            <div id="grille-produits" class="grille-produits">
+                <div class="chargement">Chargement des produits…</div>
+            </div>
+        </div>
+    </main>
+
+    <footer><p>&copy; 2024 Global <span>Shoes</span> & Accessories</p></footer>
+
+    <script src="/static/main.js"></script>
+    <script>
+        let tousProduits = [];
+        let categorieActive = '';
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await majBadgePanier();
+            await chargerProduits();
+            await chargerCategories();
+        });
+
+        async function chargerProduits(idCategorie = '') {
+            // Appel vers /api/produits pour obtenir le JSON (et non la page HTML)
+            const url = idCategorie ? `/api/produits?categorie=${idCategorie}` : '/api/produits';
+            const res = await appelAPI(url);
+            if (!res || res.statut !== 200) {
+                afficherAlerte('alerte', 'Impossible de charger les produits.', 'erreur');
+                return;
+            }
+            tousProduits = res.donnees;
+            afficherProduits(tousProduits);
+        }
+
+        async function chargerCategories() {
+            const res = await appelAPI('/categories');
+            if (!res || res.statut !== 200) return;
+            const conteneurFiltres = document.querySelector('.filtres');
+            res.donnees.forEach(cat => {
+                const btn = document.createElement('button');
+                btn.className = 'filtre-btn';
+                btn.dataset.categorie = cat.id_categorie;
+                btn.textContent = cat.nom;
+                btn.setAttribute('onclick', `filtrerCategorie(this, '${cat.id_categorie}')`);
+                conteneurFiltres.appendChild(btn);
+            });
+        }
+
+        function afficherProduits(produits) {
+            const grille = document.getElementById('grille-produits');
+            const compteur = document.getElementById('compteur-produits');
+            if (produits.length === 0) {
+                grille.innerHTML = `<div class="aucun-resultat" style="grid-column:1/-1"><p>Aucun résultat</p><p>Essayez d'autres filtres ou termes de recherche.</p></div>`;
+                compteur.textContent = 'Aucun produit trouvé';
+                return;
+            }
+            compteur.textContent = `${produits.length} produit${produits.length > 1 ? 's' : ''}`;
+            grille.innerHTML = produits.map(p => `
+                <article class="carte-produit" onclick="window.location.href='/page/produit/${p.id_produit}'"
+                         role="button" tabindex="0" aria-label="Voir ${p.nom}">
+                    <div class="carte-produit__image">
+                        <span class="carte-produit__placeholder" aria-hidden="true">👟</span>
+                    </div>
+                    <div class="carte-produit__corps">
+                        <p class="carte-produit__marque">${p.marque || ''}</p>
+                        <h3 class="carte-produit__nom">${p.nom}</h3>
+                        <p class="carte-produit__prix">${formaterPrix(p.prix)}</p>
+                        <p class="carte-produit__categorie">${p.categorie || ''} · ${p.couleur || ''}</p>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        function filtrerCategorie(btn, idCategorie) {
+            document.querySelectorAll('.filtre-btn').forEach(b => b.classList.remove('actif'));
+            btn.classList.add('actif');
+            categorieActive = idCategorie;
+            const recherche = document.getElementById('champ-recherche').value.toLowerCase();
+            chargerProduits(idCategorie).then(() => filtrerRecherche(recherche));
+        }
+
+        function filtrerRecherche(terme) {
+            if (!terme) { afficherProduits(tousProduits); return; }
+            const filtres = tousProduits.filter(p =>
+                p.nom.toLowerCase().includes(terme) ||
+                (p.marque || '').toLowerCase().includes(terme) ||
+                (p.categorie || '').toLowerCase().includes(terme)
+            );
+            afficherProduits(filtres);
+        }
+
+        document.getElementById('champ-recherche').addEventListener('input', (e) => {
+            filtrerRecherche(e.target.value.toLowerCase());
+        });
+
+        document.getElementById('lien-deconnexion').addEventListener('click', async (e) => {
+            e.preventDefault();
+            await appelAPI('/deconnexion', 'POST');
+            window.location.href = '/page/connexion';
+        });
+    </script>
+</body>
+</html>

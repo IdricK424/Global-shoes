@@ -1,0 +1,415 @@
+/* ============================================================
+   Global Shoes & Accessories — Feuille de style principale
+   Palette : noir profond (#0a0a0a), blanc cassé (#f5f0eb),
+             or (#c9a84c), gris moyen (#2e2e2e)
+   Police  : Cormorant Garamond (titres) + DM Sans (corps)
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=DM+Sans:wght@300;400;500&display=swap');
+
+/* --- Variables globales --- */
+:root {
+    --noir:        #0a0a0a;
+    --gris-fonce:  #2e2e2e;
+    --gris-moyen:  #6b6b6b;
+    --gris-clair:  #d4cfc9;
+    --blanc:       #f5f0eb;
+    --or:          #c9a84c;
+    --or-clair:    #e8d49a;
+    --erreur:      #c0392b;
+    --succes:      #27ae60;
+
+    --font-titre:  'Cormorant Garamond', serif;
+    --font-corps:  'DM Sans', sans-serif;
+
+    --radius:      4px;
+    --transition:  0.25s ease;
+    --ombre:       0 2px 16px rgba(0,0,0,0.12);
+}
+
+/* --- Reset et base --- */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 16px; scroll-behavior: smooth; }
+
+body {
+    background-color: var(--blanc);
+    color: var(--noir);
+    font-family: var(--font-corps);
+    font-weight: 300;
+    line-height: 1.7;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+a { color: inherit; text-decoration: none; transition: color var(--transition); }
+a:hover { color: var(--or); }
+
+img { max-width: 100%; display: block; }
+
+ul { list-style: none; }
+
+/* --- Typographie --- */
+h1, h2, h3, h4 {
+    font-family: var(--font-titre);
+    font-weight: 300;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+}
+
+h1 { font-size: clamp(2rem, 5vw, 3.5rem); }
+h2 { font-size: clamp(1.5rem, 3vw, 2.2rem); }
+h3 { font-size: 1.3rem; }
+
+/* --- Navigation principale --- */
+.navbar {
+    background-color: var(--noir);
+    color: var(--blanc);
+    padding: 0 2.5rem;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 1px solid var(--gris-fonce);
+}
+
+.navbar__logo {
+    font-family: var(--font-titre);
+    font-size: 1.4rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--blanc);
+    text-transform: uppercase;
+}
+
+.navbar__logo span { color: var(--or); }
+
+.navbar__links {
+    display: flex;
+    gap: 2rem;
+    align-items: center;
+}
+
+.navbar__links a {
+    color: var(--gris-clair);
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: color var(--transition);
+}
+
+.navbar__links a:hover,
+.navbar__links a.actif { color: var(--or); }
+
+.navbar__panier-badge {
+    position: relative;
+    display: inline-flex;
+}
+
+.navbar__panier-badge .badge {
+    position: absolute;
+    top: -6px;
+    right: -8px;
+    background: var(--or);
+    color: var(--noir);
+    font-size: 0.65rem;
+    font-weight: 500;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* --- Mise en page principale --- */
+.conteneur {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 2rem;
+    width: 100%;
+}
+
+main { flex: 1; padding: 3rem 0; }
+
+/* --- Boutons --- */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem 2rem;
+    font-family: var(--font-corps);
+    font-size: 0.85rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: all var(--transition);
+}
+
+.btn-primaire {
+    background-color: var(--noir);
+    color: var(--blanc);
+}
+.btn-primaire:hover {
+    background-color: var(--or);
+    color: var(--noir);
+}
+
+.btn-secondaire {
+    background-color: transparent;
+    color: var(--noir);
+    border: 1px solid var(--noir);
+}
+.btn-secondaire:hover {
+    background-color: var(--noir);
+    color: var(--blanc);
+}
+
+.btn-or {
+    background-color: var(--or);
+    color: var(--noir);
+}
+.btn-or:hover {
+    background-color: var(--or-clair);
+}
+
+.btn-danger {
+    background-color: transparent;
+    color: var(--erreur);
+    border: 1px solid var(--erreur);
+}
+.btn-danger:hover {
+    background-color: var(--erreur);
+    color: var(--blanc);
+}
+
+.btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.btn-pleine-largeur { width: 100%; }
+
+/* --- Formulaires --- */
+.form-groupe {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin-bottom: 1.25rem;
+}
+
+.form-groupe label {
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--gris-moyen);
+}
+
+.form-groupe input,
+.form-groupe select,
+.form-groupe textarea {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--gris-clair);
+    border-radius: var(--radius);
+    font-family: var(--font-corps);
+    font-size: 0.95rem;
+    background-color: var(--blanc);
+    color: var(--noir);
+    transition: border-color var(--transition);
+    width: 100%;
+}
+
+.form-groupe input:focus,
+.form-groupe select:focus,
+.form-groupe textarea:focus {
+    outline: none;
+    border-color: var(--or);
+}
+
+.form-groupe input.invalide,
+.form-groupe select.invalide { border-color: var(--erreur); }
+
+.form-groupe .message-erreur {
+    font-size: 0.8rem;
+    color: var(--erreur);
+    display: none;
+}
+
+.form-groupe .message-erreur.visible { display: block; }
+
+/* --- Alertes --- */
+.alerte {
+    padding: 0.9rem 1.2rem;
+    border-radius: var(--radius);
+    font-size: 0.9rem;
+    margin-bottom: 1.5rem;
+    display: none;
+}
+.alerte.visible { display: block; }
+.alerte-erreur  { background: #fdecea; color: var(--erreur); border-left: 3px solid var(--erreur); }
+.alerte-succes  { background: #eafaf1; color: var(--succes); border-left: 3px solid var(--succes); }
+
+/* --- Cartes produit --- */
+.grille-produits {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 2rem;
+}
+
+.carte-produit {
+    border: 1px solid var(--gris-clair);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: box-shadow var(--transition), transform var(--transition);
+    background: var(--blanc);
+    cursor: pointer;
+}
+
+.carte-produit:hover {
+    box-shadow: var(--ombre);
+    transform: translateY(-3px);
+}
+
+.carte-produit__image {
+    height: 220px;
+    background-color: #f0ece6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.carte-produit__image img { object-fit: cover; height: 100%; width: 100%; }
+
+.carte-produit__placeholder {
+    font-size: 3rem;
+    color: var(--gris-clair);
+}
+
+.carte-produit__corps {
+    padding: 1.2rem;
+}
+
+.carte-produit__marque {
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--or);
+    margin-bottom: 0.25rem;
+}
+
+.carte-produit__nom {
+    font-family: var(--font-titre);
+    font-size: 1.15rem;
+    margin-bottom: 0.5rem;
+}
+
+.carte-produit__prix {
+    font-weight: 500;
+    font-size: 1rem;
+}
+
+.carte-produit__categorie {
+    font-size: 0.8rem;
+    color: var(--gris-moyen);
+    margin-top: 0.25rem;
+}
+
+/* --- Tableau --- */
+.tableau-conteneur { overflow-x: auto; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+thead tr {
+    border-bottom: 2px solid var(--noir);
+}
+
+thead th {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gris-moyen);
+    font-weight: 400;
+}
+
+tbody tr {
+    border-bottom: 1px solid var(--gris-clair);
+    transition: background var(--transition);
+}
+
+tbody tr:hover { background-color: #f0ece6; }
+
+tbody td { padding: 0.9rem 1rem; }
+
+/* --- Badge statut --- */
+.badge-statut {
+    display: inline-block;
+    padding: 0.2rem 0.7rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.badge-statut.en_attente { background: #fef9e7; color: #b7950b; }
+.badge-statut.payee      { background: #eafaf1; color: var(--succes); }
+.badge-statut.expediee   { background: #eaf4fb; color: #1a5276; }
+.badge-statut.livree     { background: #f0f0f0; color: var(--gris-fonce); }
+.badge-statut.annulee    { background: #fdecea; color: var(--erreur); }
+
+/* --- Étoiles de notation --- */
+.etoiles { color: var(--or); letter-spacing: 0.1em; }
+.etoiles.vide { color: var(--gris-clair); }
+
+/* --- Séparateur --- */
+.separateur {
+    border: none;
+    border-top: 1px solid var(--gris-clair);
+    margin: 2rem 0;
+}
+
+/* --- Chargement --- */
+.chargement {
+    text-align: center;
+    padding: 4rem;
+    color: var(--gris-moyen);
+    font-size: 0.9rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* --- Pied de page --- */
+footer {
+    background-color: var(--noir);
+    color: var(--gris-moyen);
+    text-align: center;
+    padding: 1.5rem;
+    font-size: 0.8rem;
+    letter-spacing: 0.06em;
+    margin-top: auto;
+}
+
+footer span { color: var(--or); }
+
+/* --- Responsive --- */
+@media (max-width: 768px) {
+    .navbar { padding: 0 1.25rem; }
+    .navbar__links { gap: 1rem; }
+    .conteneur { padding: 0 1.25rem; }
+    main { padding: 2rem 0; }
+}

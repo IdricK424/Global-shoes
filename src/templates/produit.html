@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Produit — Global Shoes & Accessories</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        .produit-grille {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: start;
+        }
+
+        /* Visuel produit */
+        .produit-visuel {
+            aspect-ratio: 1;
+            background-color: #f0ece6;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 6rem;
+        }
+
+        /* Informations produit */
+        .produit-info .marque {
+            font-size: 0.8rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--or);
+            margin-bottom: 0.5rem;
+        }
+
+        .produit-info h1 { margin-bottom: 1rem; }
+
+        .produit-info .prix {
+            font-size: 1.6rem;
+            font-family: var(--font-titre);
+            margin-bottom: 1.5rem;
+        }
+
+        /* Métadonnées */
+        .produit-meta {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem 2rem;
+            margin-bottom: 2rem;
+            padding: 1.2rem;
+            background: #f7f4f0;
+            border-radius: var(--radius);
+        }
+
+        .produit-meta dt {
+            font-size: 0.75rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--gris-moyen);
+        }
+
+        .produit-meta dd {
+            font-size: 0.9rem;
+            margin-top: 0.1rem;
+        }
+
+        /* Sélecteur quantité */
+        .quantite-groupe {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .quantite-groupe label {
+            font-size: 0.8rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--gris-moyen);
+            white-space: nowrap;
+        }
+
+        .quantite-controles {
+            display: flex;
+            align-items: center;
+            border: 1px solid var(--gris-clair);
+            border-radius: var(--radius);
+            overflow: hidden;
+        }
+
+        .quantite-controles button {
+            width: 36px;
+            height: 36px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.1rem;
+            color: var(--noir);
+            transition: background var(--transition);
+        }
+
+        .quantite-controles button:hover { background: var(--gris-clair); }
+
+        .quantite-controles input {
+            width: 48px;
+            text-align: center;
+            border: none;
+            border-left: 1px solid var(--gris-clair);
+            border-right: 1px solid var(--gris-clair);
+            height: 36px;
+            font-family: var(--font-corps);
+            font-size: 0.95rem;
+            background: transparent;
+        }
+
+        .quantite-controles input:focus { outline: none; }
+
+        /* Badge stock */
+        .stock-badge {
+            display: inline-block;
+            padding: 0.2rem 0.7rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stock-badge.disponible { background: #eafaf1; color: var(--succes); }
+        .stock-badge.faible     { background: #fef9e7; color: #b7950b; }
+        .stock-badge.rupture    { background: #fdecea; color: var(--erreur); }
+
+        /* Section avis */
+        .section-avis { margin-top: 4rem; }
+
+        .avis-entete {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .liste-avis { display: flex; flex-direction: column; gap: 1.2rem; }
+
+        .avis-carte {
+            padding: 1.2rem;
+            border: 1px solid var(--gris-clair);
+            border-radius: var(--radius);
+        }
+
+        .avis-carte__entete {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+
+        .avis-carte__auteur { font-weight: 500; font-size: 0.9rem; }
+        .avis-carte__date   { font-size: 0.8rem; color: var(--gris-moyen); }
+        .avis-carte__note   { margin-bottom: 0.4rem; }
+        .avis-carte__texte  { font-size: 0.9rem; color: var(--gris-fonce); }
+
+        /* Formulaire d'avis */
+        .form-avis {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            border: 1px solid var(--gris-clair);
+            border-radius: var(--radius);
+        }
+
+        .form-avis h3 { margin-bottom: 1.2rem; }
+
+        .etoiles-selection { display: flex; gap: 0.3rem; margin-bottom: 1rem; }
+
+        .etoiles-selection input[type="radio"] { display: none; }
+
+        .etoiles-selection label {
+            font-size: 1.6rem;
+            color: var(--gris-clair);
+            cursor: pointer;
+            transition: color var(--transition);
+        }
+
+        .etoiles-selection input[type="radio"]:checked ~ label,
+        .etoiles-selection label:hover,
+        .etoiles-selection label:hover ~ label { color: var(--or); }
+
+        /* Truc CSS : on inverse l'ordre pour que le survol fonctionne correctement */
+        .etoiles-selection { flex-direction: row-reverse; justify-content: flex-end; }
+
+        @media (max-width: 768px) {
+            .produit-grille { grid-template-columns: 1fr; gap: 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navigation -->
+    <nav class="navbar" role="navigation" aria-label="Navigation principale">
+        <a href="/page/catalogue" class="navbar__logo">Global <span>Shoes</span></a>
+        <div class="navbar__links">
+            <a href="/page/catalogue">Catalogue</a>
+            <a href="/page/panier">
+                <span class="navbar__panier-badge">
+                    Panier
+                    <span class="badge" aria-label="Articles dans le panier">0</span>
+                </span>
+            </a>
+            <a href="/page/commandes">Mes commandes</a>
+            <a href="#" id="lien-deconnexion">Déconnexion</a>
+        </div>
+    </nav>
+
+    <main>
+        <div class="conteneur">
+
+            <!-- Fil d'Ariane -->
+            <nav aria-label="Fil d'Ariane" style="margin-bottom:2rem; font-size:0.85rem; color:var(--gris-moyen);">
+                <a href="/page/catalogue">Catalogue</a> &rsaquo; <span id="fil-nom">Chargement…</span>
+            </nav>
+
+            <div id="alerte" class="alerte" role="alert"></div>
+
+            <!-- Contenu principal -->
+            <div class="produit-grille" id="produit-conteneur">
+                <div class="chargement">Chargement du produit…</div>
+            </div>
+
+            <!-- Section avis -->
+            <div class="section-avis" id="section-avis" style="display:none">
+                <hr class="separateur">
+                <div class="avis-entete">
+                    <h2>Avis clients</h2>
+                    <span id="note-moyenne" class="etoiles"></span>
+                </div>
+                <div id="liste-avis" class="liste-avis"></div>
+
+                <!-- Formulaire pour soumettre un avis -->
+                <div class="form-avis">
+                    <h3>Laisser un avis</h3>
+                    <form id="form-avis" novalidate>
+                        <div class="form-groupe">
+                            <label>Note</label>
+                            <div class="etoiles-selection" role="radiogroup" aria-label="Note de 1 à 5 étoiles">
+                                <input type="radio" id="e5" name="note" value="5"><label for="e5" title="5 étoiles">★</label>
+                                <input type="radio" id="e4" name="note" value="4"><label for="e4" title="4 étoiles">★</label>
+                                <input type="radio" id="e3" name="note" value="3"><label for="e3" title="3 étoiles">★</label>
+                                <input type="radio" id="e2" name="note" value="2"><label for="e2" title="2 étoiles">★</label>
+                                <input type="radio" id="e1" name="note" value="1"><label for="e1" title="1 étoile">★</label>
+                            </div>
+                        </div>
+                        <div class="form-groupe">
+                            <label for="avis-commentaire">Commentaire</label>
+                            <textarea id="avis-commentaire" rows="3" placeholder="Partagez votre expérience…" maxlength="500"></textarea>
+                            <span class="message-erreur">Veuillez entrer un commentaire.</span>
+                        </div>
+                        <button type="submit" class="btn btn-primaire">Publier l'avis</button>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2024 Global <span>Shoes</span> & Accessories</p>
+    </footer>
+
+    <script src="/static/main.js"></script>
+    <script>
+        // Récupère l'ID du produit depuis l'URL (ex. : /produit/3)
+        const idProduit = window.location.pathname.split('/').pop();
+        let stockDisponible = 0;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await majBadgePanier();
+            await chargerProduit();
+        });
+
+        /* --- Chargement du produit et de ses avis --- */
+        async function chargerProduit() {
+            const res = await appelAPI(`/produits/${idProduit}`);
+
+            if (!res || res.statut === 404) {
+                document.getElementById('produit-conteneur').innerHTML =
+                    '<p style="color:var(--erreur)">Produit introuvable.</p>';
+                return;
+            }
+            if (res.statut !== 200) {
+                afficherAlerte('alerte', 'Impossible de charger ce produit.', 'erreur');
+                return;
+            }
+
+            const { produit, stock, avis } = res.donnees;
+            stockDisponible = stock[0]?.quantite || 0;
+
+            // Mise à jour du fil d'Ariane
+            document.getElementById('fil-nom').textContent = produit.nom;
+            document.title = `${produit.nom} — Global Shoes`;
+
+            // Détermine le badge de stock
+            let badgeStock = '';
+            if (stockDisponible === 0)        badgeStock = `<span class="stock-badge rupture">Rupture de stock</span>`;
+            else if (stockDisponible < 5)     badgeStock = `<span class="stock-badge faible">Plus que ${stockDisponible} en stock</span>`;
+            else                              badgeStock = `<span class="stock-badge disponible">En stock</span>`;
+
+            // Injection du HTML du produit
+            document.getElementById('produit-conteneur').innerHTML = `
+                <div class="produit-visuel" aria-hidden="true">👟</div>
+                <div class="produit-info">
+                    <p class="marque">${produit.marque || ''}</p>
+                    <h1>${produit.nom}</h1>
+                    <p class="prix">${formaterPrix(produit.prix)}</p>
+
+                    <dl class="produit-meta">
+                        <div><dt>Catégorie</dt><dd>${produit.categorie || '—'}</dd></div>
+                        <div><dt>Genre</dt><dd>${produit.genre || '—'}</dd></div>
+                        <div><dt>Couleur</dt><dd>${produit.couleur || '—'}</dd></div>
+                        <div><dt>Type</dt><dd>${produit.type || '—'}</dd></div>
+                    </dl>
+
+                    ${badgeStock}
+
+                    <div class="quantite-groupe">
+                        <label for="quantite">Quantité</label>
+                        <div class="quantite-controles">
+                            <button onclick="changerQuantite(-1)" aria-label="Diminuer">−</button>
+                            <input type="number" id="quantite" value="1" min="1"
+                                   max="${stockDisponible}" aria-label="Quantité">
+                            <button onclick="changerQuantite(1)" aria-label="Augmenter">+</button>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primaire btn-pleine-largeur"
+                            id="btn-panier"
+                            onclick="ajouterAuPanier()"
+                            ${stockDisponible === 0 ? 'disabled' : ''}>
+                        ${stockDisponible === 0 ? 'Indisponible' : 'Ajouter au panier'}
+                    </button>
+
+                    ${produit.description ? `<p style="margin-top:1.5rem; color:var(--gris-moyen); font-size:0.9rem;">${produit.description}</p>` : ''}
+                </div>
+            `;
+
+            // Affichage des avis
+            afficherAvis(avis);
+        }
+
+        /* --- Contrôle de la quantité --- */
+        function changerQuantite(delta) {
+            const input = document.getElementById('quantite');
+            if (!input) return;
+            const nouvelleVal = Math.max(1, Math.min(stockDisponible, parseInt(input.value) + delta));
+            input.value = nouvelleVal;
+        }
+
+        /* --- Ajout au panier --- */
+        async function ajouterAuPanier() {
+            const quantite = parseInt(document.getElementById('quantite').value);
+
+            // Validation côté client avant l'appel API
+            if (!quantite || quantite < 1) {
+                afficherAlerte('alerte', 'Veuillez entrer une quantité valide.', 'erreur');
+                return;
+            }
+            if (quantite > stockDisponible) {
+                afficherAlerte('alerte', `Stock maximum disponible : ${stockDisponible}`, 'erreur');
+                return;
+            }
+
+            const btn = document.getElementById('btn-panier');
+            btn.disabled = true;
+            btn.textContent = 'Ajout en cours…';
+
+            const res = await appelAPI('/panier/ajouter', 'POST', {
+                id_produit: parseInt(idProduit),
+                quantite
+            });
+
+            btn.disabled = false;
+            btn.textContent = 'Ajouter au panier';
+
+            if (res && res.statut === 200) {
+                afficherAlerte('alerte', 'Produit ajouté au panier !', 'succes');
+                await majBadgePanier();
+            } else {
+                afficherAlerte('alerte', res?.donnees?.erreur || 'Erreur lors de l\'ajout.', 'erreur');
+            }
+        }
+
+        /* --- Affichage des avis --- */
+        function afficherAvis(avis) {
+            const section = document.getElementById('section-avis');
+            const liste = document.getElementById('liste-avis');
+            section.style.display = 'block';
+
+            if (!avis || avis.length === 0) {
+                liste.innerHTML = '<p style="color:var(--gris-moyen); font-size:0.9rem;">Aucun avis pour ce produit. Soyez le premier !</p>';
+                return;
+            }
+
+            const moyenne = avis.reduce((s, a) => s + a.note, 0) / avis.length;
+            document.getElementById('note-moyenne').textContent =
+                `${afficherEtoiles(Math.round(moyenne))} (${moyenne.toFixed(1)})`;
+
+            liste.innerHTML = avis.map(a => `
+                <div class="avis-carte">
+                    <div class="avis-carte__entete">
+                        <span class="avis-carte__auteur">${a.utilisateur}</span>
+                        <span class="avis-carte__date">${formaterDate(a.date_avis)}</span>
+                    </div>
+                    <div class="avis-carte__note etoiles">${afficherEtoiles(a.note)}</div>
+                    <p class="avis-carte__texte">${a.commentaire || ''}</p>
+                </div>
+            `).join('');
+        }
+
+        /* --- Soumission d'un avis --- */
+        document.getElementById('form-avis').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const note = document.querySelector('input[name="note"]:checked')?.value;
+            const commentaire = document.getElementById('avis-commentaire').value.trim();
+
+            if (!note) {
+                afficherAlerte('alerte', 'Veuillez sélectionner une note.', 'erreur');
+                return;
+            }
+            if (!commentaire) {
+                definirErreurChamp('avis-commentaire', 'Veuillez entrer un commentaire.');
+                return;
+            }
+            definirErreurChamp('avis-commentaire', '');
+
+            const res = await appelAPI('/avis', 'POST', {
+                id_produit: parseInt(idProduit),
+                note: parseInt(note),
+                commentaire
+            });
+
+            if (res && res.statut === 201) {
+                afficherAlerte('alerte', 'Avis publié avec succès !', 'succes');
+                document.getElementById('form-avis').reset();
+                await chargerProduit(); // Recharge pour afficher le nouvel avis
+            } else {
+                afficherAlerte('alerte', res?.donnees?.erreur || 'Erreur lors de la publication.', 'erreur');
+            }
+        });
+
+        /* --- Déconnexion --- */
+        document.getElementById('lien-deconnexion').addEventListener('click', async (e) => {
+            e.preventDefault();
+            await appelAPI('/deconnexion', 'POST');
+            window.location.href = '/page/connexion';
+        });
+    </script>
+</body>
+</html>

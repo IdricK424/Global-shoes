@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mes commandes — Global Shoes & Accessories</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        .commandes-entete { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2.5rem; }
+        .commande-carte { border: 1px solid var(--gris-clair); border-radius: var(--radius); margin-bottom: 1.2rem; overflow: hidden; transition: box-shadow var(--transition); }
+        .commande-carte:hover { box-shadow: var(--ombre); }
+        .commande-carte__entete { display: flex; justify-content: space-between; align-items: center; padding: 1.2rem 1.5rem; background: #f7f4f0; cursor: pointer; gap: 1rem; flex-wrap: wrap; }
+        .commande-carte__id { font-family: var(--font-titre); font-size: 1.05rem; }
+        .commande-carte__meta { display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap; }
+        .commande-carte__meta span { font-size: 0.85rem; color: var(--gris-moyen); }
+        .commande-carte__chevron { color: var(--gris-moyen); font-size: 0.8rem; transition: transform var(--transition); }
+        .commande-carte.ouverte .commande-carte__chevron { transform: rotate(180deg); }
+        .commande-carte__corps { display: none; padding: 1.5rem; }
+        .commande-carte.ouverte .commande-carte__corps { display: block; }
+        .commande-carte__livraison { font-size: 0.85rem; color: var(--gris-moyen); margin-bottom: 1rem; }
+        .form-retour { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--gris-clair); }
+        .form-retour h4 { font-size: 0.9rem; margin-bottom: 1rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--gris-moyen); }
+        .form-retour textarea { width: 100%; padding: 0.75rem; border: 1px solid var(--gris-clair); border-radius: var(--radius); font-family: var(--font-corps); font-size: 0.9rem; resize: vertical; min-height: 80px; margin-bottom: 0.75rem; background: var(--blanc); transition: border-color var(--transition); }
+        .form-retour textarea:focus { outline: none; border-color: var(--or); }
+        .commandes-vides { text-align: center; padding: 5rem 2rem; }
+        .commandes-vides p:first-child { font-family: var(--font-titre); font-size: 2rem; margin-bottom: 0.75rem; }
+        .commandes-vides p:nth-child(2) { color: var(--gris-moyen); margin-bottom: 2rem; }
+    </style>
+</head>
+<body>
+    <nav class="navbar" role="navigation" aria-label="Navigation principale">
+        <a href="/page/catalogue" class="navbar__logo">Global <span>Shoes</span></a>
+        <div class="navbar__links">
+            <a href="/page/catalogue">Catalogue</a>
+            <a href="/page/panier">
+                <span class="navbar__panier-badge">Panier<span class="badge" aria-label="Articles dans le panier">0</span></span>
+            </a>
+            <a href="/page/commandes" class="actif">Mes commandes</a>
+            <a href="#" id="lien-deconnexion">Déconnexion</a>
+        </div>
+    </nav>
+
+    <main>
+        <div class="conteneur">
+            <div class="commandes-entete">
+                <div>
+                    <h1>Mes commandes</h1>
+                    <p style="color:var(--gris-moyen); font-size:0.9rem; margin-top:0.25rem;" id="compteur-commandes">Chargement…</p>
+                </div>
+            </div>
+            <div id="alerte" class="alerte" role="alert"></div>
+            <div id="liste-commandes"><div class="chargement">Chargement des commandes…</div></div>
+        </div>
+    </main>
+
+    <footer><p>&copy; 2024 Global <span>Shoes</span> & Accessories</p></footer>
+
+    <script src="/static/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            await majBadgePanier();
+            await chargerCommandes();
+        });
+
+        async function chargerCommandes() {
+            // Appel vers /api/commandes pour obtenir le JSON
+            const res = await appelAPI('/api/commandes');
+            if (!res || res.statut !== 200) { afficherAlerte('alerte', 'Impossible de charger les commandes.', 'erreur'); return; }
+            const commandes = res.donnees;
+            document.getElementById('compteur-commandes').textContent = `${commandes.length} commande${commandes.length > 1 ? 's' : ''}`;
+            afficherCommandes(commandes);
+        }
+
+        function afficherCommandes(commandes) {
+            const liste = document.getElementById('liste-commandes');
+            if (commandes.length === 0) {
+                liste.innerHTML = `<div class="commandes-vides"><p>Aucune commande</p><p>Vous n'avez pas encore passé de commande.</p><a href="/page/catalogue" class="btn btn-primaire">Découvrir le catalogue</a></div>`;
+                return;
+            }
+            liste.innerHTML = commandes.map(c => {
+                const retourPossible = ['payee', 'livree'].includes(c.statut);
+                return `
+                <article class="commande-carte" id="commande-${c.id_commande}">
+                    <div class="commande-carte__entete" onclick="basculerCommande(${c.id_commande})" role="button" aria-expanded="false">
+                        <span class="commande-carte__id">Commande #${c.id_commande}</span>
+                        <div class="commande-carte__meta">
+                            <span>${formaterDate(c.date_commande)}</span>
+                            <span>${formaterPrix(c.total)}</span>
+                            <span class="badge-statut ${c.statut}">${formaterStatut(c.statut)}</span>
+                        </div>
+                        <span class="commande-carte__chevron" aria-hidden="true">▼</span>
+                    </div>
+                    <div class="commande-carte__corps" id="corps-${c.id_commande}">
+                        <p class="commande-carte__livraison">Mode de livraison : <strong>${c.type_livraison}</strong></p>
+                        ${retourPossible ? `
+                        <div class="form-retour">
+                            <h4>Demander un retour</h4>
+                            <textarea id="raison-${c.id_commande}" placeholder="Décrivez la raison de votre retour…"></textarea>
+                            <button class="btn btn-secondaire" onclick="soumettreRetour(${c.id_commande})">Soumettre la demande</button>
+                        </div>` : ''}
+                    </div>
+                </article>`;
+            }).join('');
+        }
+
+        function basculerCommande(idCommande) {
+            const carte = document.getElementById(`commande-${idCommande}`);
+            const estOuverte = carte.classList.contains('ouverte');
+            document.querySelectorAll('.commande-carte.ouverte').forEach(c => c.classList.remove('ouverte'));
+            if (!estOuverte) carte.classList.add('ouverte');
+        }
+
+        async function soumettreRetour(idCommande) {
+            const raison = document.getElementById(`raison-${idCommande}`).value.trim();
+            if (!raison) { afficherAlerte('alerte', 'Veuillez indiquer la raison du retour.', 'erreur'); return; }
+            const res = await appelAPI('/retour', 'POST', { id_commande: idCommande, raison });
+            if (res && res.statut === 201) {
+                afficherAlerte('alerte', 'Demande de retour soumise avec succès.', 'succes');
+                document.getElementById(`raison-${idCommande}`).value = '';
+            } else afficherAlerte('alerte', res?.donnees?.erreur || 'Erreur lors de la demande.', 'erreur');
+        }
+
+        function formaterStatut(statut) {
+            const labels = { en_attente:'En attente', payee:'Payée', expediee:'Expédiée', livree:'Livrée', annulee:'Annulée' };
+            return labels[statut] || statut;
+        }
+
+        document.getElementById('lien-deconnexion').addEventListener('click', async (e) => {
+            e.preventDefault();
+            await appelAPI('/deconnexion', 'POST');
+            window.location.href = '/page/connexion';
+        });
+    </script>
+</body>
+</html>

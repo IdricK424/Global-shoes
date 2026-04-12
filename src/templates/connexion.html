@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion — Global Shoes & Accessories</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        /* Mise en page centrée spécifique à cette page */
+        body { justify-content: center; align-items: center; background-color: #f0ece6; }
+
+        .auth-conteneur {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            max-width: 900px;
+            width: 100%;
+            min-height: 560px;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 8px 48px rgba(0,0,0,0.15);
+            margin: 2rem;
+        }
+
+        /* Panneau gauche décoratif */
+        .auth-panneau-gauche {
+            background-color: var(--noir);
+            padding: 3rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .auth-panneau-gauche .logo {
+            font-family: var(--font-titre);
+            font-size: 1.3rem;
+            letter-spacing: 0.15em;
+            color: var(--blanc);
+            text-transform: uppercase;
+        }
+
+        .auth-panneau-gauche .logo span { color: var(--or); }
+
+        .auth-panneau-gauche blockquote {
+            font-family: var(--font-titre);
+            font-size: 1.6rem;
+            font-weight: 300;
+            color: var(--blanc);
+            line-height: 1.4;
+            border-left: 2px solid var(--or);
+            padding-left: 1.2rem;
+        }
+
+        .auth-panneau-gauche .sous-texte {
+            font-size: 0.8rem;
+            color: var(--gris-moyen);
+            letter-spacing: 0.06em;
+        }
+
+        /* Panneau droit — formulaires */
+        .auth-panneau-droit {
+            background-color: var(--blanc);
+            padding: 3rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* Onglets Connexion / Inscription */
+        .onglets {
+            display: flex;
+            border-bottom: 1px solid var(--gris-clair);
+            margin-bottom: 2rem;
+        }
+
+        .onglet {
+            flex: 1;
+            text-align: center;
+            padding: 0.75rem;
+            font-size: 0.8rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            cursor: pointer;
+            color: var(--gris-moyen);
+            border-bottom: 2px solid transparent;
+            margin-bottom: -1px;
+            transition: all var(--transition);
+            background: none;
+            border-left: none;
+            border-right: none;
+            border-top: none;
+            font-family: var(--font-corps);
+        }
+
+        .onglet.actif {
+            color: var(--noir);
+            border-bottom-color: var(--or);
+        }
+
+        /* Panneau de formulaire (masqué/affiché par JS) */
+        .panneau-formulaire { display: none; }
+        .panneau-formulaire.actif { display: block; }
+
+        @media (max-width: 640px) {
+            .auth-conteneur { grid-template-columns: 1fr; }
+            .auth-panneau-gauche { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-conteneur">
+
+        <!-- Panneau gauche décoratif -->
+        <div class="auth-panneau-gauche">
+            <div class="logo">Global <span>Shoes</span> & Accessories</div>
+            <blockquote>Chaque pas commence par le bon choix.</blockquote>
+            <p class="sous-texte">Votre destination mode depuis 2024.</p>
+        </div>
+
+        <!-- Panneau droit — formulaires -->
+        <div class="auth-panneau-droit">
+
+            <!-- Onglets -->
+            <div class="onglets" role="tablist">
+                <button class="onglet actif" onclick="basculerOnglet('connexion')" role="tab" id="tab-connexion">Connexion</button>
+                <button class="onglet" onclick="basculerOnglet('inscription')" role="tab" id="tab-inscription">Inscription</button>
+            </div>
+
+            <!-- Alerte globale -->
+            <div id="alerte" class="alerte" role="alert"></div>
+
+            <!-- Formulaire de connexion -->
+            <div id="panneau-connexion" class="panneau-formulaire actif">
+                <form id="form-connexion" novalidate>
+                    <div class="form-groupe">
+                        <label for="connexion-email">Adresse courriel</label>
+                        <input type="email" id="connexion-email" placeholder="vous@exemple.com" autocomplete="email">
+                        <span class="message-erreur">Veuillez entrer un email valide.</span>
+                    </div>
+                    <div class="form-groupe">
+                        <label for="connexion-mdp">Mot de passe</label>
+                        <input type="password" id="connexion-mdp" placeholder="••••••••" autocomplete="current-password">
+                        <span class="message-erreur">Le mot de passe est requis.</span>
+                    </div>
+                    <button type="submit" class="btn btn-primaire btn-pleine-largeur">Se connecter</button>
+                </form>
+            </div>
+
+            <!-- Formulaire d'inscription -->
+            <div id="panneau-inscription" class="panneau-formulaire">
+                <form id="form-inscription" novalidate>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0 1rem;">
+                        <div class="form-groupe">
+                            <label for="inscription-nom">Nom</label>
+                            <input type="text" id="inscription-nom" placeholder="Tremblay" autocomplete="family-name">
+                            <span class="message-erreur">Champ requis.</span>
+                        </div>
+                        <div class="form-groupe">
+                            <label for="inscription-prenom">Prénom</label>
+                            <input type="text" id="inscription-prenom" placeholder="Isaac" autocomplete="given-name">
+                            <span class="message-erreur">Champ requis.</span>
+                        </div>
+                    </div>
+                    <div class="form-groupe">
+                        <label for="inscription-email">Adresse courriel</label>
+                        <input type="email" id="inscription-email" placeholder="vous@exemple.com" autocomplete="email">
+                        <span class="message-erreur">Veuillez entrer un email valide.</span>
+                    </div>
+                    <div class="form-groupe">
+                        <label for="inscription-adresse">Adresse</label>
+                        <input type="text" id="inscription-adresse" placeholder="123 Rue Principale, Québec" autocomplete="street-address">
+                        <span class="message-erreur">Champ requis.</span>
+                    </div>
+                    <div class="form-groupe">
+                        <label for="inscription-mdp">Mot de passe</label>
+                        <input type="password" id="inscription-mdp" placeholder="Minimum 8 caractères" autocomplete="new-password">
+                        <span class="message-erreur">Minimum 8 caractères requis.</span>
+                    </div>
+                    <button type="submit" class="btn btn-primaire btn-pleine-largeur">Créer un compte</button>
+                </form>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="/static/main.js"></script>
+    <script>
+        /* --- Bascule entre les onglets Connexion / Inscription --- */
+        function basculerOnglet(onglet) {
+            document.querySelectorAll('.onglet').forEach(o => o.classList.remove('actif'));
+            document.querySelectorAll('.panneau-formulaire').forEach(p => p.classList.remove('actif'));
+
+            document.getElementById(`tab-${onglet}`).classList.add('actif');
+            document.getElementById(`panneau-${onglet}`).classList.add('actif');
+
+            // Efface les alertes lors du changement d'onglet
+            document.getElementById('alerte').classList.remove('visible');
+        }
+
+        /* --- Soumission du formulaire de connexion --- */
+        document.getElementById('form-connexion').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            let valide = true;
+
+            const email = document.getElementById('connexion-email').value.trim();
+            const mdp   = document.getElementById('connexion-mdp').value;
+
+            // Validation côté client (doublée côté serveur Flask)
+            if (!validerEmail(email)) {
+                definirErreurChamp('connexion-email', 'Veuillez entrer un email valide.');
+                valide = false;
+            } else { definirErreurChamp('connexion-email', ''); }
+
+            if (!mdp) {
+                definirErreurChamp('connexion-mdp', 'Le mot de passe est requis.');
+                valide = false;
+            } else { definirErreurChamp('connexion-mdp', ''); }
+
+            if (!valide) return;
+
+            const res = await appelAPI('/connexion', 'POST', { email, mot_de_passe: mdp });
+            if (!res) return;
+
+            if (res.statut === 200) {
+                // Redirige selon le rôle retourné par Flask
+                window.location.href = "/page/catalogue";
+            } else {
+                afficherAlerte('alerte', res.donnees.erreur || 'Erreur lors de la connexion.', 'erreur');
+            }
+        });
+
+        /* --- Soumission du formulaire d'inscription --- */
+        document.getElementById('form-inscription').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            let valide = true;
+
+            const nom     = document.getElementById('inscription-nom').value.trim();
+            const prenom  = document.getElementById('inscription-prenom').value.trim();
+            const email   = document.getElementById('inscription-email').value.trim();
+            const adresse = document.getElementById('inscription-adresse').value.trim();
+            const mdp     = document.getElementById('inscription-mdp').value;
+
+            // Validation de chaque champ avant envoi
+            if (!nom)   { definirErreurChamp('inscription-nom', 'Champ requis.'); valide = false; }
+            else        { definirErreurChamp('inscription-nom', ''); }
+
+            if (!prenom) { definirErreurChamp('inscription-prenom', 'Champ requis.'); valide = false; }
+            else         { definirErreurChamp('inscription-prenom', ''); }
+
+            if (!validerEmail(email)) {
+                definirErreurChamp('inscription-email', 'Email invalide.'); valide = false;
+            } else { definirErreurChamp('inscription-email', ''); }
+
+            if (!adresse) { definirErreurChamp('inscription-adresse', 'Champ requis.'); valide = false; }
+            else          { definirErreurChamp('inscription-adresse', ''); }
+
+            if (!validerMotDePasse(mdp)) {
+                definirErreurChamp('inscription-mdp', 'Minimum 8 caractères requis.'); valide = false;
+            } else { definirErreurChamp('inscription-mdp', ''); }
+
+            if (!valide) return;
+
+            const res = await appelAPI('/inscription', 'POST', {
+                nom, prenom, email, adresse, mot_de_passe: mdp
+            });
+            if (!res) return;
+
+            if (res.statut === 201) {
+                afficherAlerte('alerte', 'Compte créé avec succès ! Vous pouvez maintenant vous connecter.', 'succes');
+                basculerOnglet('connexion');
+            } else {
+                afficherAlerte('alerte', res.donnees.erreur || 'Erreur lors de l\'inscription.', 'erreur');
+            }
+        });
+    </script>
+</body>
+</html>

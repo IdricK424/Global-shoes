@@ -752,3 +752,5 @@ INSERT INTO Retour (id_commande, raison) VALUES
 (98,'Ne correspond pas'),
 (99,'Change d avis'),
 (100,'Produit endommage');
+
+UPDATE Produit SET statut = 'actif' WHERE statut IS NULL;
