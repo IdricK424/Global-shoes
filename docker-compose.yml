@@ -1,0 +1,45 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: boutique
+      MYSQL_USER: user
+      MYSQL_PASSWORD: pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uuser", "-ppass"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  db-init:
+    image: python:3.14-slim
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./docker:/app/docker
+      - ./database:/app/database
+    working_dir: /app
+    command: python docker/init_db.py
+    restart: "no"
+
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./instance:/app/instance
+      - ./.envs.toml:/app/.envs.toml:ro
+
+volumes:
+  db_data:

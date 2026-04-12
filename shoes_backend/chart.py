@@ -11,7 +11,7 @@ from flask import (
 
 from shoes_backend import db_configs
 from shoes_backend.auth import login_required
-from shoes_backend.db import get_connection, sql
+from shoes_backend.db import get_connection
 
 chart_bp = Blueprint("chart", __name__, url_prefix="/chart")
 

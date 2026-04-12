@@ -1,6 +1,5 @@
 from flask import (
     Blueprint,
-    Response,
     g,
     redirect,
     render_template,
@@ -8,10 +7,10 @@ from flask import (
     session,
     url_for,
 )
+from sqlalchemy import text
 
-from shoes_backend import db_configs
+from shoes_backend import sqlalchemy_db
 from shoes_backend.auth import login_required
-from shoes_backend.db import get_connection, sql
 
 shop_bp = Blueprint("shop", __name__, url_prefix="/shop")
 
@@ -19,10 +18,9 @@ shop_bp = Blueprint("shop", __name__, url_prefix="/shop")
 @shop_bp.route("/index")
 def listless_index():
     session.permanent = True
-    # get a cursor
-    catalogue = 0  # cur.fetchall()
-    # close sursor, db and del ref to db
-    # maybe pagination
+    with sqlalchemy_db.engine.connect() as conn:
+        rows = conn.execute(text("SELECT * FROM vue_produits_complets"))
+        catalogue = rows.mappings().all()
     return render_template("shop/index.html", catalogue=catalogue)
 
 
@@ -51,4 +49,4 @@ def search():
 @shop_bp.route("/edit", methods=["GET", "POST"])
 # @admin_required to implement
 def edit_catalogue():
-    # pass
+    pass

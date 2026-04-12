@@ -4,13 +4,15 @@
 {% block belowP %}
 Registering
 <form action="/auth/register" method="post">
-  <label for="username" class="formLabel">Username: </label>
-  <input type="text" name="username">
-  <label for="email" class="formLabel">Email: : </label>
-  <input type="text" name="email">
-  <label for="password" class="formLabel">password: </label>
+  <label for="nom" class="formLabel">Last name: </label>
+  <input type="text" name="nom">
+  <label for="prenom" class="formLabel">First name: </label>
+  <input type="text" name="prenom">
+  <label for="email" class="formLabel">Email: </label>
+  <input type="email" name="email">
+  <label for="password" class="formLabel">Password: </label>
   <input type="password" name="password">
-  <label for="password-two" class="formLabel">Password: </label>
+  <label for="password-two" class="formLabel">Confirm password: </label>
   <input type="password" name="password-two">
   <input type="submit" name="submit" value="Create" class="submitButton">
 </form>

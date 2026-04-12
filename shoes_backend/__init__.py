@@ -23,7 +23,7 @@ def create_app():
         if user_id:
             with sqlalchemy_db.engine.connect() as conn:
                 rows = conn.execute(
-                    text("select * from anibook_users where user_id=:y;").bindparams(
+                    text("SELECT * FROM Utilisateur WHERE id_user = :y").bindparams(
                         y=user_id
                     )
                 )

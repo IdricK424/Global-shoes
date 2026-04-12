@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block belowP %}
+<main>
+    <h1>Catalogue</h1>
+    {% if catalogue %}
+        <div class="catalogue-grid">
+            {% for product in catalogue %}
+            <div class="product-card">
+                <h3>{{ product.nom }}</h3>
+                <p class="product-meta">{{ product.marque }} &mdash; {{ product.categorie }}</p>
+                <p class="product-meta">{{ product.couleur }} | {{ product.genre }} | {{ product.type }}</p>
+                <p class="product-price">${{ "%.2f"|format(product.prix) }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>No products found.</p>
+    {% endif %}
+</main>
+{% endblock %}

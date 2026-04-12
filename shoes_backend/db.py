@@ -1,19 +1,15 @@
-import sqlalchemy
-from sqlalchemy import create_engine, sql
-
-from shoes_backend import db_configs
+from sqlalchemy import text
 
 
-def get_db(db_name, user, password, host, port):
-    db = 0  # return db
-    # pass
+def get_connection(g):
+    from shoes_backend import sqlalchemy_db
+
+    if "db" not in g:
+        g.db = sqlalchemy_db.engine.connect()
+    return g.db
 
 
-def get_connection(db_name, g):
-    g.db = get_db(
-        db_name,
-        db_configs["user"],
-        db_configs["password"],
-        db_configs["host"],
-        db_configs["port"],
-    )
+def close_connection(g, e=None):
+    db = g.pop("db", None)
+    if db is not None:
+        db.close()
