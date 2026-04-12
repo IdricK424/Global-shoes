@@ -1,0 +1,17 @@
+USE boutique;
+SET FOREIGN_KEY_CHECKS = 0;
+
+TRUNCATE Avis;
+TRUNCATE Retour;
+TRUNCATE Commande;
+TRUNCATE Panier_Produit;
+TRUNCATE Panier;
+TRUNCATE Stock;
+TRUNCATE Produit;
+TRUNCATE Utilisateur;
+TRUNCATE Livraison;
+TRUNCATE Fournisseur;
+TRUNCATE Marque;
+TRUNCATE Categorie;
+
+SET FOREIGN_KEY_CHECKS = 1;

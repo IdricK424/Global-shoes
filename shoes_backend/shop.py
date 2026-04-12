@@ -47,8 +47,8 @@ def search():
     return render_template("shop/index.html", result=result)
 
 
-# updating titles
+# updating catalogue
 @shop_bp.route("/edit", methods=["GET", "POST"])
 # @admin_required to implement
-def edit_anime():
+def edit_catalogue():
     # pass
