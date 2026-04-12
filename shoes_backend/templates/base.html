@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <title></title>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link href="{{ url_for('static', filename='css/reset.css') }}"
+              rel="stylesheet" />
+        <link href="{{ url_for('static', filename='css/main.css') }}"
+              rel="stylesheet" />
+        <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+        <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+        <link href="https://cdn.jsdelivr.net/npm/daisyui@5/themes.css" rel="stylesheet" type="text/css" />
+    </head>
+    <body>
+        <h2 class="testBase">Hello</h2>
+        <header class="header-bar">
+            <div class="header-bar-right">
+                <form action="/shop/search"
+                      method="get"
+                      class="form-element"
+                      id="search-bar-form"
+                      name="search-bar-form">
+                    {% comment %} <select name="list" onload="searchBarDefaultSelection()" id="search-bar-list"> {% endcomment %}
+                    {% comment %}     <option value="watching" class="search-bar-list-option">watching</option> {% endcomment %}
+                    {% comment %}     <option value="onhold" class="search-bar-list-option">on hold</option> {% endcomment %}
+                    {% comment %}     <option value="plantowatch" class="search-bar-list-option">plan to watch</option> {% endcomment %}
+                    {% comment %}     <option value="completed" class="search-bar-list-option">completed</option> {% endcomment %}
+                    {% comment %}     <option value="dropped" class="search-bar-list-option">dropped</option> {% endcomment %}
+                    {% comment %} </select> {% endcomment %}
+                    <label for="title">Search Catalogue</label>
+                    <input type="search" name="title" value="" />
+                    <input type="submit" name="search-submit" value="Search" />
+                </form>
+            </div>
+            <nav class="header-bar-left">
+                {% if g.user %}
+                    <h5 class="header-left-element">{{ g.get("user")["user_name"] }}</h5>
+                    <a href="/auth/logout">Logout</a>
+                {% else %}
+                    <a href="/auth/login">Login</a> <a href="/auth/sign-up">Signe Up</a>
+                {% endif %}
+            </nav>
+        </header>
+        <script src="{{ url_for('static', filename='js/searchBar.js') }}"></script>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <ul class="flashed">
+                    {% for c, m in messages %}<li class="{{ c }}">{{ m }}</li>{% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+        {% block belowP %}{% endblock %}
+    </body>
+</html>

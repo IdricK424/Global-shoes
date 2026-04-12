@@ -1,0 +1,9 @@
+# for some persistent non-sensitive onfiguration only
+
+[OPTION]
+option1 = true
+option2 = 420
+
+[NO_OPTION]
+no-option1 = "not an option"
+

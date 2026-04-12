@@ -1,0 +1,5 @@
+include some-config.toml
+graft shoes_backend /static
+graft shoes_backend/templates
+global-exclude *.pyc
+
