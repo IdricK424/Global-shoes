@@ -117,6 +117,9 @@
             // Appel vers /api/produits pour obtenir le JSON (et non la page HTML)
             const url = idCategorie ? `/api/produits?categorie=${idCategorie}` : '/api/produits';
             const res = await appelAPI(url);
+             // ← Ajoute ces deux lignes pour déboguer
+            console.log('Réponse reçue:', res);
+            console.log('Statut:', res?.statut);
             if (!res || res.statut !== 200) {
                 afficherAlerte('alerte', 'Impossible de charger les produits.', 'erreur');
                 return;

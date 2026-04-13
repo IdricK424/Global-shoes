@@ -1,3 +1,4 @@
+# noinspection PyInterpreter
 from flask import Flask, request, jsonify, session, render_template, redirect
 from flask_bcrypt import Bcrypt
 from db import execute_query, call_procedure
