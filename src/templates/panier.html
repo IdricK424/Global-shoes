@@ -68,8 +68,8 @@
             await chargerPanier();
         });
 
+        /* --- Chargement du panier depuis Flask --- */
         async function chargerPanier() {
-            // Appel vers /api/panier pour obtenir le JSON
             const res = await appelAPI('/api/panier');
             if (!res || res.statut !== 200) {
                 afficherAlerte('alerte', 'Impossible de charger le panier.', 'erreur');
@@ -81,6 +81,7 @@
             await chargerOptionsLivraison();
         }
 
+        /* --- Affichage des articles du panier --- */
         function afficherPanier(articles, total) {
             const conteneur = document.getElementById('panier-conteneur');
             if (articles.length === 0) {
@@ -92,6 +93,7 @@
                     </div>`;
                 return;
             }
+
             const listeHTML = articles.map((a, i) => `
                 <div class="panier-article" id="article-${i}">
                     <div class="panier-article__image" aria-hidden="true">👟</div>
@@ -101,18 +103,22 @@
                         <p class="panier-article__prix">${formaterPrix(a.sous_total)}</p>
                     </div>
                     <div class="panier-article__controles">
-                        <div class="panier-article__qte">
-                            <button onclick="modifierQuantite(${i}, -1)" aria-label="Diminuer">−</button>
+                        <div class="panier-article__qte" aria-label="Quantité de ${a.produit}">
+                            <!-- Diminuer : envoie la quantité absolue actuelle - 1 -->
+                            <button onclick="modifierQuantite(${i}, -1)" aria-label="Diminuer la quantité">−</button>
                             <span>${a.quantite}</span>
-                            <button onclick="modifierQuantite(${i}, 1)" aria-label="Augmenter">+</button>
+                            <!-- Augmenter : envoie la quantité absolue actuelle + 1 -->
+                            <button onclick="modifierQuantite(${i}, 1)" aria-label="Augmenter la quantité">+</button>
                         </div>
-                        <button class="btn-retirer" onclick="retirerArticle(${i})" title="Retirer">✕</button>
+                        <button class="btn-retirer" onclick="retirerArticle(${i})"
+                                aria-label="Retirer ${a.produit} du panier" title="Retirer">✕</button>
                     </div>
                 </div>
             `).join('');
+
             conteneur.innerHTML = `
                 <div class="panier-articles">${listeHTML}</div>
-                <aside class="recapitulatif">
+                <aside class="recapitulatif" aria-label="Récapitulatif de la commande">
                     <h2>Récapitulatif</h2>
                     <div class="ligne">
                         <span>Sous-total (${articles.length} article${articles.length > 1 ? 's' : ''})</span>
@@ -128,21 +134,26 @@
                     <div class="ligne total">
                         <span>Total</span><span id="total-final">${formaterPrix(total)}</span>
                     </div>
-                    <button class="btn btn-or btn-pleine-largeur" style="margin-top:1.5rem" onclick="passerCommande()" id="btn-commander">Commander</button>
+                    <button class="btn btn-or btn-pleine-largeur" style="margin-top:1.5rem"
+                            onclick="passerCommande()" id="btn-commander">Commander</button>
                 </aside>
             `;
         }
 
+        /* --- Chargement des options de livraison --- */
         async function chargerOptionsLivraison() {
             const res = await appelAPI('/livraisons');
             const select = document.getElementById('mode-livraison');
             if (!select || !res || res.statut !== 200) return;
             select.innerHTML = res.donnees.map(l =>
-                `<option value="${l.id_livraison}" data-prix="${l.prix}">${l.type_livraison} — ${formaterPrix(l.prix)} (${l.delai_estime} j.)</option>`
+                `<option value="${l.id_livraison}" data-prix="${l.prix}">
+                    ${l.type_livraison} — ${formaterPrix(l.prix)} (${l.delai_estime} j.)
+                </option>`
             ).join('');
             majRecapitulatif();
         }
 
+        /* --- Mise à jour du total avec la livraison --- */
         function majRecapitulatif() {
             const select = document.getElementById('mode-livraison');
             if (!select) return;
@@ -150,40 +161,81 @@
             const prixLivraison = parseFloat(option?.dataset.prix || 0);
             const totalProduits = articles.reduce((s, a) => s + parseFloat(a.sous_total), 0);
             const ligneLivraison = document.getElementById('ligne-livraison');
-            if (ligneLivraison) { ligneLivraison.style.display = 'flex'; document.getElementById('prix-livraison').textContent = formaterPrix(prixLivraison); }
+            if (ligneLivraison) {
+                ligneLivraison.style.display = 'flex';
+                document.getElementById('prix-livraison').textContent = formaterPrix(prixLivraison);
+            }
             const totalEl = document.getElementById('total-final');
             if (totalEl) totalEl.textContent = formaterPrix(totalProduits + prixLivraison);
         }
 
+        /* --- Modification de quantité via la route /panier/modifier ---
+           Envoie la nouvelle quantité ABSOLUE (pas un delta).
+           Si la nouvelle quantité est 0, retire l'article. */
+        async function modifierQuantite(index, delta) {
+            const article = articles[index];
+            const nouvelleQuantite = article.quantite + delta;
+
+            // Si quantité devient 0, on retire l'article complètement
+            if (nouvelleQuantite <= 0) {
+                await retirerArticle(index);
+                return;
+            }
+
+            // Appel à la nouvelle route PUT /panier/modifier avec quantité absolue
+            const res = await appelAPI('/panier/modifier', 'PUT', {
+                id_produit: article.id_produit,
+                nouvelle_quantite: nouvelleQuantite
+            });
+
+            if (res && res.statut === 200) {
+                await chargerPanier();
+                await majBadgePanier();
+            } else {
+                afficherAlerte('alerte', res?.donnees?.erreur || 'Stock insuffisant.', 'erreur');
+            }
+        }
+
+        /* --- Retrait complet d'un article --- */
         async function retirerArticle(index) {
             const article = articles[index];
             const res = await appelAPI('/panier/retirer', 'DELETE', { id_produit: article.id_produit });
-            if (res && res.statut === 200) { await chargerPanier(); await majBadgePanier(); }
-            else afficherAlerte('alerte', res?.donnees?.erreur || 'Erreur lors du retrait.', 'erreur');
+            if (res && res.statut === 200) {
+                await chargerPanier();
+                await majBadgePanier();
+            } else {
+                afficherAlerte('alerte', res?.donnees?.erreur || 'Erreur lors du retrait.', 'erreur');
+            }
         }
 
-        async function modifierQuantite(index, delta) {
-            const article = articles[index];
-            if (article.quantite + delta <= 0) { await retirerArticle(index); return; }
-            const res = await appelAPI('/panier/ajouter', 'POST', { id_produit: article.id_produit, quantite: delta });
-            if (res && res.statut === 200) { await chargerPanier(); await majBadgePanier(); }
-            else afficherAlerte('alerte', res?.donnees?.erreur || 'Stock insuffisant.', 'erreur');
-        }
-
+        /* --- Passage de la commande --- */
         async function passerCommande() {
             const select = document.getElementById('mode-livraison');
-            if (!select?.value) { afficherAlerte('alerte', 'Veuillez sélectionner un mode de livraison.', 'erreur'); return; }
+            if (!select?.value) {
+                afficherAlerte('alerte', 'Veuillez sélectionner un mode de livraison.', 'erreur');
+                return;
+            }
             const btn = document.getElementById('btn-commander');
-            btn.disabled = true; btn.textContent = 'Traitement en cours…';
-            const res = await appelAPI('/commande', 'POST', { id_livraison: parseInt(select.value) });
-            btn.disabled = false; btn.textContent = 'Commander';
+            btn.disabled = true;
+            btn.textContent = 'Traitement en cours…';
+
+            const res = await appelAPI('/commande', 'POST', {
+                id_livraison: parseInt(select.value)
+            });
+
+            btn.disabled = false;
+            btn.textContent = 'Commander';
+
             if (res && res.statut === 201) {
                 afficherAlerte('alerte', 'Commande passée avec succès !', 'succes');
                 await majBadgePanier();
                 setTimeout(() => window.location.href = '/page/commandes', 1500);
-            } else afficherAlerte('alerte', res?.donnees?.erreur || 'Erreur lors de la commande.', 'erreur');
+            } else {
+                afficherAlerte('alerte', res?.donnees?.erreur || 'Erreur lors de la commande.', 'erreur');
+            }
         }
 
+        /* --- Déconnexion --- */
         document.getElementById('lien-deconnexion').addEventListener('click', async (e) => {
             e.preventDefault();
             await appelAPI('/deconnexion', 'POST');
