@@ -50,9 +50,8 @@ def page_admin():
 @app.route('/api/produits', methods=['GET'])
 def api_get_produits():
     """
-    Route API pour le catalogue. Lit le paramètre 'categorie' depuis
-    l'URL et le transmet à la logique de filtrage.
-    Séparée de la route HTML /page/catalogue pour éviter le conflit.
+    Route API catalogue. Lit le paramètre 'categorie' depuis l'URL
+    et filtre les produits actifs en conséquence.
     """
     try:
         id_categorie = request.args.get('categorie')
@@ -110,11 +109,11 @@ def inscription():
         if not donnees:
             return jsonify({'erreur': 'Données manquantes'}), 400
 
-        nom      = donnees.get('nom', '').strip()
-        prenom   = donnees.get('prenom', '').strip()
-        email    = donnees.get('email', '').strip()
-        adresse  = donnees.get('adresse', '').strip()
-        mdp      = donnees.get('mot_de_passe', '')
+        nom     = donnees.get('nom', '').strip()
+        prenom  = donnees.get('prenom', '').strip()
+        email   = donnees.get('email', '').strip()
+        adresse = donnees.get('adresse', '').strip()
+        mdp     = donnees.get('mot_de_passe', '')
 
         if not all([nom, prenom, email, mdp]):
             return jsonify({'erreur': 'Tous les champs obligatoires doivent être remplis'}), 400
@@ -130,7 +129,6 @@ def inscription():
         if existant:
             return jsonify({'erreur': 'Cet email est déjà utilisé'}), 409
 
-        # Hachage bcrypt — le hash est stocké, jamais le mot de passe en clair
         hash_mdp = hacher_mot_de_passe(mdp)
         execute_query(
             "INSERT INTO Utilisateur (nom, prenom, email, adresse, mot_de_passe) VALUES (%s, %s, %s, %s, %s)",
@@ -148,6 +146,7 @@ def connexion():
     Connexion d'un utilisateur existant.
     Compare le mot de passe soumis au hachage bcrypt stocké en base,
     sans jamais reconstituer le mot de passe original.
+    Message d'erreur générique pour ne pas révéler lequel des deux champs est erroné.
     """
     try:
         donnees = request.get_json()
@@ -165,7 +164,6 @@ def connexion():
             (email,), fetch=True
         )
 
-        # Message générique pour ne pas révéler si c'est l'email ou le mot de passe qui est erroné
         if not utilisateurs or not verifier_mot_de_passe(mdp, utilisateurs[0]['mot_de_passe']):
             return jsonify({'erreur': 'Identifiants invalides'}), 401
 
@@ -229,6 +227,7 @@ def get_panier():
     """
     Retourne le contenu du panier avec id_produit inclus pour permettre
     la modification de quantité et le retrait depuis le frontend.
+    Utilise la vue vue_panier_complet qui calcule les sous-totaux en SQL.
     """
     try:
         id_user = session['id_user']
@@ -241,8 +240,6 @@ def get_panier():
             return jsonify({'panier': [], 'total': 0}), 200
 
         id_panier = panier[0]['id_panier']
-
-        # id_produit est inclus pour que le frontend puisse modifier/retirer les articles
         contenu = execute_query(
             "SELECT id_produit, produit, quantite, prix, sous_total FROM vue_panier_complet WHERE id_panier = %s",
             (id_panier,), fetch=True
@@ -261,7 +258,7 @@ def ajouter_au_panier():
     """
     Ajoute un produit au panier après vérification du stock.
     Crée le panier si l'utilisateur n'en a pas encore.
-    Utilise la procédure ajouter_au_panier qui gère ON DUPLICATE KEY UPDATE.
+    Utilise la procédure ajouter_au_panier (ON DUPLICATE KEY UPDATE).
     """
     try:
         donnees    = request.get_json()
@@ -279,7 +276,6 @@ def ajouter_au_panier():
         if not produit:
             return jsonify({'erreur': 'Produit introuvable ou inactif'}), 404
 
-        # Vérification du stock disponible avant toute modification
         stock = execute_query(
             "SELECT quantite FROM Stock WHERE id_produit = %s",
             (id_produit,), fetch=True
@@ -305,11 +301,66 @@ def ajouter_au_panier():
         return jsonify({'erreur': str(e)}), 500
 
 
+@app.route('/panier/modifier', methods=['PUT'])
+@login_requis
+def modifier_quantite_panier():
+    """
+    Modifie la quantité d'un article dans le panier.
+    Accepte une nouvelle_quantite absolue (pas un delta).
+    Si nouvelle_quantite <= 0, l'article est retiré du panier.
+    Utilise la procédure modifier_quantite_panier.
+    Vérifie que le stock est suffisant avant toute modification.
+    """
+    try:
+        donnees           = request.get_json()
+        id_produit        = donnees.get('id_produit')
+        nouvelle_quantite = donnees.get('nouvelle_quantite')
+        id_user           = session['id_user']
+
+        # Validation de l'identifiant produit
+        if not valider_entier_positif(id_produit):
+            return jsonify({'erreur': 'Identifiant de produit invalide'}), 400
+
+        # Validation de la nouvelle quantité (entier >= 0)
+        try:
+            nouvelle_quantite = int(nouvelle_quantite)
+            if nouvelle_quantite < 0:
+                raise ValueError
+        except (ValueError, TypeError):
+            return jsonify({'erreur': 'La quantité doit être un entier positif ou nul'}), 400
+
+        # Récupération du panier de l'utilisateur
+        panier = execute_query(
+            "SELECT id_panier FROM Panier WHERE id_user = %s",
+            (id_user,), fetch=True
+        )
+        if not panier:
+            return jsonify({'erreur': 'Panier introuvable'}), 404
+
+        id_panier = panier[0]['id_panier']
+
+        # Si quantité > 0, vérifier que le stock est suffisant
+        if nouvelle_quantite > 0:
+            stock = execute_query(
+                "SELECT quantite FROM Stock WHERE id_produit = %s",
+                (int(id_produit),), fetch=True
+            )
+            if not stock or stock[0]['quantite'] < nouvelle_quantite:
+                return jsonify({'erreur': 'Stock insuffisant'}), 409
+
+        # Appel de la procédure qui gère la mise à jour ou suppression
+        call_procedure('modifier_quantite_panier', (id_panier, int(id_produit), nouvelle_quantite))
+        return jsonify({'message': 'Quantité mise à jour'}), 200
+
+    except Exception as e:
+        return jsonify({'erreur': str(e)}), 500
+
+
 @app.route('/panier/retirer', methods=['DELETE'])
 @login_requis
 def retirer_du_panier():
     """
-    Retire un produit du panier.
+    Retire complètement un produit du panier.
     Vérifie que le panier appartient à l'utilisateur connecté.
     """
     try:
@@ -335,37 +386,6 @@ def retirer_du_panier():
 
     except Exception as e:
         return jsonify({'erreur': str(e)}), 500
-
-@app.route('/panier/diminuer', methods=['PUT'])
-@login_requis
-def diminuer_quantite():
-    try:
-        donnees = request.get_json()
-        id_produit = donnees.get('id_produit')
-        quantite = donnees.get('quantite')
-        id_user = session['id_user']
-
-        if not valider_entier_positif(id_produit) or not valider_entier_positif(quantite):
-            return jsonify({'erreur': 'Valeurs invalides'}), 400
-
-        panier = execute_query(
-            "SELECT id_panier FROM Panier WHERE id_user = %s",
-            (id_user,), fetch=True
-        )
-
-        if not panier:
-            return jsonify({'erreur': 'Panier introuvable'}), 404
-
-        call_procedure(
-            'diminuer_quantite_panier',
-            (panier[0]['id_panier'], int(id_produit), int(quantite))
-        )
-
-        return jsonify({'message': 'Quantité diminuée'}), 200
-
-    except Exception as e:
-        return jsonify({'erreur': str(e)}), 500
-
 
 
 # =================================================================
@@ -426,14 +446,11 @@ def passer_commande():
             if not stock or stock[0]['quantite'] < article['quantite']:
                 return jsonify({'erreur': f'Stock insuffisant pour le produit {article["id_produit"]}'}), 409
 
-        # Création de la commande via la procédure stockée
         call_procedure('creer_commande', (id_user, int(id_livraison)))
 
-        # Mise à jour du stock pour chaque produit commandé
         for article in articles:
             call_procedure('mettre_a_jour_stock', (article['id_produit'], article['quantite']))
 
-        # Vidage du panier après confirmation
         execute_query(
             "DELETE FROM Panier_Produit WHERE id_panier = %s", (id_panier,)
         )
@@ -541,7 +558,7 @@ def demander_retour():
 
 
 # =================================================================
-# LISTES DE RÉFÉRENCE (catégories, marques, fournisseurs, livraisons)
+# LISTES DE RÉFÉRENCE
 # =================================================================
 
 @app.route('/categories', methods=['GET'])
@@ -643,7 +660,7 @@ def get_toutes_commandes():
 def mettre_a_jour_statut(id_commande):
     """
     Met à jour le statut d'une commande.
-    Valide que le statut correspond au ENUM du schéma SQL.
+    Valide que la valeur correspond au ENUM du schéma SQL.
     """
     try:
         donnees = request.get_json()
@@ -666,7 +683,7 @@ def mettre_a_jour_statut(id_commande):
 @app.route('/admin/stocks', methods=['GET'])
 @admin_requis
 def get_stocks():
-    """Retourne le stock de tous les produits pour l'administration."""
+    """Retourne le stock de tous les produits."""
     try:
         stocks = execute_query(
             """SELECT s.id_produit, p.nom AS produit, s.quantite, s.entrepot
