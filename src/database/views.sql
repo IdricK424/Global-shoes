@@ -20,7 +20,7 @@ JOIN Livraison l ON c.id_livraison = l.id_livraison;
 
 -- Vue avis avec nom de l'utilisateur et du produit
 CREATE VIEW vue_avis_produits AS
-SELECT a.id_avis, u.nom AS utilisateur, p.nom AS produit,
+SELECT a.id_avis, a.id_produit, u.nom AS utilisateur, p.nom AS produit,
        a.note, a.commentaire, a.date_avis
 FROM Avis a
 JOIN Utilisateur u ON a.id_user = u.id_user
