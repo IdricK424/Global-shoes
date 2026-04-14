@@ -16,7 +16,9 @@
         }
         .catalogue-entete h1 { margin-bottom: 0.25rem; }
         .catalogue-entete p { color: var(--gris-moyen); font-size: 0.9rem; }
-        .filtres { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 2rem; align-items: center; }
+        .filtres { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem; align-items: center; }
+        .filtres-genre { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 2rem; align-items: center; }
+        .filtres-separateur { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gris-moyen); margin-right: 0.25rem; }
         .filtre-btn {
             padding: 0.45rem 1.1rem;
             border: 1px solid var(--gris-clair);
@@ -92,6 +94,14 @@
                 <button class="filtre-btn actif" data-categorie="" onclick="filtrerCategorie(this, '')">Tous</button>
             </div>
 
+            <div class="filtres-genre" role="group" aria-label="Filtrer par genre">
+                <span class="filtres-separateur">Genre</span>
+                <button class="filtre-btn actif" data-genre="" onclick="filtrerGenre(this, '')">Tous</button>
+                <button class="filtre-btn" data-genre="Homme" onclick="filtrerGenre(this, 'Homme')">Homme</button>
+                <button class="filtre-btn" data-genre="Femme" onclick="filtrerGenre(this, 'Femme')">Femme</button>
+                <button class="filtre-btn" data-genre="Unisexe" onclick="filtrerGenre(this, 'Unisexe')">Unisexe</button>
+            </div>
+
             <div id="alerte" class="alerte" role="alert"></div>
 
             <div id="grille-produits" class="grille-produits">
@@ -106,15 +116,16 @@
     <script>
         let tousProduits = [];
         let categorieActive = '';
+        let genreActif = '';
 
         document.addEventListener('DOMContentLoaded', async () => {
             await majBadgePanier();
+            await afficherLienAdminSiNecessaire();
             await chargerProduits();
             await chargerCategories();
         });
 
         async function chargerProduits(idCategorie = '') {
-            // Appel vers /api/produits pour obtenir le JSON (et non la page HTML)
             const url = idCategorie ? `/api/produits?categorie=${idCategorie}` : '/api/produits';
             const res = await appelAPI(url);
             if (!res || res.statut !== 200) {
@@ -122,7 +133,7 @@
                 return;
             }
             tousProduits = res.donnees;
-            afficherProduits(tousProduits);
+            appliquerFiltres();
         }
 
         async function chargerCategories() {
@@ -164,26 +175,41 @@
             `).join('');
         }
 
+        /* Applique les filtres genre + recherche sur tousProduits */
+        function appliquerFiltres() {
+            let resultats = tousProduits;
+            if (genreActif) {
+                resultats = resultats.filter(p =>
+                    (p.genre || '').toLowerCase() === genreActif.toLowerCase()
+                );
+            }
+            const terme = document.getElementById('champ-recherche').value.toLowerCase();
+            if (terme) {
+                resultats = resultats.filter(p =>
+                    p.nom.toLowerCase().includes(terme) ||
+                    (p.marque || '').toLowerCase().includes(terme) ||
+                    (p.categorie || '').toLowerCase().includes(terme)
+                );
+            }
+            afficherProduits(resultats);
+        }
+
         function filtrerCategorie(btn, idCategorie) {
-            document.querySelectorAll('.filtre-btn').forEach(b => b.classList.remove('actif'));
+            document.querySelectorAll('.filtres .filtre-btn').forEach(b => b.classList.remove('actif'));
             btn.classList.add('actif');
             categorieActive = idCategorie;
-            const recherche = document.getElementById('champ-recherche').value.toLowerCase();
-            chargerProduits(idCategorie).then(() => filtrerRecherche(recherche));
+            chargerProduits(idCategorie);
         }
 
-        function filtrerRecherche(terme) {
-            if (!terme) { afficherProduits(tousProduits); return; }
-            const filtres = tousProduits.filter(p =>
-                p.nom.toLowerCase().includes(terme) ||
-                (p.marque || '').toLowerCase().includes(terme) ||
-                (p.categorie || '').toLowerCase().includes(terme)
-            );
-            afficherProduits(filtres);
+        function filtrerGenre(btn, genre) {
+            document.querySelectorAll('.filtres-genre .filtre-btn').forEach(b => b.classList.remove('actif'));
+            btn.classList.add('actif');
+            genreActif = genre;
+            appliquerFiltres();
         }
 
-        document.getElementById('champ-recherche').addEventListener('input', (e) => {
-            filtrerRecherche(e.target.value.toLowerCase());
+        document.getElementById('champ-recherche').addEventListener('input', () => {
+            appliquerFiltres();
         });
 
         document.getElementById('lien-deconnexion').addEventListener('click', async (e) => {

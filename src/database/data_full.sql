@@ -24,6 +24,7 @@ INSERT INTO Livraison (type_livraison, prix, delai_estime) VALUES
 ('Prioritaire', 19.99, 1);
 
 INSERT INTO Utilisateur (nom, prenom, email, adresse, mot_de_passe, role) VALUES
+('Admin','Global','admin@admin.com','1 Rue de l''Administration, Quebec','$2b$12$7j4vEekfyN/qTmSQ5Owrwe.2trtx6SkMM56p05hta4cVIrMrLlNry','admin'),
 ('Lefebvre','Marc','marc.lefebvre1@example.com','12 Rue des Pins, Quebec','pass123','client'),
 ('Gagnon','Julie','julie.gagnon2@example.com','45 Avenue Cartier, Quebec','pass123','client'),
 ('Tremblay','Alex','alex.tremblay3@example.com','88 Boulevard Charest, Quebec','pass123','client'),

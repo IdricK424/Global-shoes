@@ -222,7 +222,8 @@
 
             if (res.statut === 200) {
                 // Redirige selon le rôle retourné par Flask
-                window.location.href = "/page/catalogue";
+                const role = res.donnees?.role;
+                window.location.href = role === 'admin' ? '/page/admin' : '/page/catalogue';
             } else {
                 afficherAlerte('alerte', res.donnees.erreur || 'Erreur lors de la connexion.', 'erreur');
             }

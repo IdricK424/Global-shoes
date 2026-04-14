@@ -70,6 +70,18 @@ function formaterDate(dateISO) {
     });
 }
 
+async function afficherLienAdminSiNecessaire() {
+    const res = await appelAPI('/api/session');
+    if (!res || res.donnees?.role !== 'admin') return;
+    const liens = document.querySelector('.navbar__links');
+    if (!liens || liens.querySelector('.lien-admin')) return;
+    const lien = document.createElement('a');
+    lien.href = '/page/admin';
+    lien.textContent = 'Administration';
+    lien.className = 'lien-admin';
+    liens.prepend(lien);
+}
+
 async function majBadgePanier() {
     const badge = document.querySelector('.badge');
     if (!badge) return;
