@@ -2,6 +2,7 @@ import requests
 # noinspection PyInterpreter
 from flask import Flask, request, jsonify, session, render_template, redirect
 from flask_bcrypt import Bcrypt
+from datetime import datetime, timedelta
 from db import execute_query, call_procedure
 from auth import (
     bcrypt, login_requis, admin_requis,
@@ -43,6 +44,10 @@ def page_commandes():
 
 @app.route('/page/admin', methods=['GET'])
 def page_admin():
+    if 'id_user' not in session:
+        return redirect('/page/connexion')
+    if session.get('role') != 'admin':
+        return redirect('/page/catalogue')
     return render_template('admin.html')
 
 # =================================================================
@@ -52,23 +57,31 @@ def page_admin():
 @app.route('/api/produits', methods=['GET'])
 def api_get_produits():
     """
-    Route API catalogue. Lit le paramètre 'categorie' depuis l'URL
-    et filtre les produits actifs en conséquence.
+    Route API catalogue. Accepte les paramètres 'categorie' et 'genre'
+    pour filtrer les produits actifs.
     """
     try:
         id_categorie = request.args.get('categorie')
+        genre        = request.args.get('genre', '').strip()
+
+        conditions = ["statut = 'actif'"]
+        params = []
+
         if id_categorie:
             if not valider_entier_positif(id_categorie):
                 return jsonify({'erreur': 'Identifiant de catégorie invalide'}), 400
-            produits = execute_query(
-                "SELECT * FROM vue_produits_complets WHERE statut = 'actif' AND id_categorie = %s",
-                (int(id_categorie),), fetch=True
-            )
-        else:
-            produits = execute_query(
-                "SELECT * FROM vue_produits_complets WHERE statut = 'actif'",
-                fetch=True
-            )
+            conditions.append("id_categorie = %s")
+            params.append(int(id_categorie))
+
+        if genre:
+            conditions.append("genre = %s")
+            params.append(genre)
+
+        where = " AND ".join(conditions)
+        produits = execute_query(
+            f"SELECT * FROM vue_produits_complets WHERE {where}",
+            tuple(params), fetch=True
+        )
         return jsonify(produits), 200
     except Exception as e:
         return jsonify({'erreur': str(e)}), 500
@@ -179,6 +192,14 @@ def connexion():
         return jsonify({'erreur': str(e)}), 500
 
 
+@app.route('/api/session', methods=['GET'])
+def api_session():
+    """Retourne les informations de la session courante (rôle, id_user)."""
+    if 'id_user' not in session:
+        return jsonify({'connecte': False}), 200
+    return jsonify({'connecte': True, 'role': session.get('role')}), 200
+
+
 @app.route('/deconnexion', methods=['POST'])
 @login_requis
 def deconnexion():
@@ -243,7 +264,11 @@ def get_panier():
 
         id_panier = panier[0]['id_panier']
         contenu = execute_query(
-            "SELECT id_produit, produit, quantite, prix, sous_total FROM vue_panier_complet WHERE id_panier = %s",
+            """SELECT vpc.id_produit, vpc.produit, vpc.quantite, vpc.prix, vpc.sous_total,
+                      COALESCE(s.quantite, 0) AS stock_disponible
+               FROM vue_panier_complet vpc
+               LEFT JOIN Stock s ON s.id_produit = vpc.id_produit
+               WHERE vpc.id_panier = %s""",
             (id_panier,), fetch=True
         )
 
@@ -478,6 +503,40 @@ def get_commandes_utilisateur():
             (id_user,), fetch=True
         )
         return jsonify(commandes), 200
+    except Exception as e:
+        return jsonify({'erreur': str(e)}), 500
+
+
+@app.route('/commande/<int:id_commande>/annuler', methods=['PUT'])
+@login_requis
+def annuler_commande(id_commande):
+    """
+    Permet à un client d'annuler une commande dans les 3 minutes suivant
+    sa création. La commande doit être au statut 'en_attente'.
+    """
+    try:
+        id_user = session['id_user']
+
+        commande = execute_query(
+            "SELECT id_commande, statut, date_commande FROM Commande WHERE id_commande = %s AND id_user = %s",
+            (id_commande, id_user), fetch=True
+        )
+        if not commande:
+            return jsonify({'erreur': 'Commande introuvable'}), 404
+
+        c = commande[0]
+        if c['statut'] != 'en_attente':
+            return jsonify({'erreur': 'Seules les commandes en attente peuvent être annulées'}), 400
+
+        if datetime.now() - c['date_commande'] > timedelta(minutes=3):
+            return jsonify({'erreur': "Le délai d'annulation de 3 minutes est dépassé"}), 400
+
+        execute_query(
+            "UPDATE Commande SET statut = 'annulee' WHERE id_commande = %s",
+            (id_commande,)
+        )
+        return jsonify({'message': 'Commande annulée avec succès'}), 200
+
     except Exception as e:
         return jsonify({'erreur': str(e)}), 500
 

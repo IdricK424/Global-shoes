@@ -22,6 +22,9 @@
         .form-retour h4 { font-size: 0.9rem; margin-bottom: 1rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--gris-moyen); }
         .form-retour textarea { width: 100%; padding: 0.75rem; border: 1px solid var(--gris-clair); border-radius: var(--radius); font-family: var(--font-corps); font-size: 0.9rem; resize: vertical; min-height: 80px; margin-bottom: 0.75rem; background: var(--blanc); transition: border-color var(--transition); }
         .form-retour textarea:focus { outline: none; border-color: var(--or); }
+        .annulation-zone { margin-top: 1rem; padding: 0.9rem 1.2rem; background: #fef9e7; border: 1px solid #f0d060; border-radius: var(--radius); display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+        .annulation-zone .countdown { font-size: 0.82rem; color: #7d6608; }
+        .annulation-zone .countdown strong { font-variant-numeric: tabular-nums; }
         .commandes-vides { text-align: center; padding: 5rem 2rem; }
         .commandes-vides p:first-child { font-family: var(--font-titre); font-size: 2rem; margin-bottom: 0.75rem; }
         .commandes-vides p:nth-child(2) { color: var(--gris-moyen); margin-bottom: 2rem; }
@@ -59,6 +62,7 @@
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
             await majBadgePanier();
+            await afficherLienAdminSiNecessaire();
             await chargerCommandes();
         });
 
@@ -71,14 +75,22 @@
             afficherCommandes(commandes);
         }
 
+        const timers = {};
+
         function afficherCommandes(commandes) {
             const liste = document.getElementById('liste-commandes');
             if (commandes.length === 0) {
                 liste.innerHTML = `<div class="commandes-vides"><p>Aucune commande</p><p>Vous n'avez pas encore passé de commande.</p><a href="/page/catalogue" class="btn btn-primaire">Découvrir le catalogue</a></div>`;
                 return;
             }
+
+            // Arrêter les anciens timers avant de re-rendre
+            Object.values(timers).forEach(t => clearInterval(t));
+
             liste.innerHTML = commandes.map(c => {
                 const retourPossible = ['payee', 'livree'].includes(c.statut);
+                const annulable = c.statut === 'en_attente' &&
+                    (180000 - (Date.now() - new Date(c.date_commande).getTime())) > 0;
                 return `
                 <article class="commande-carte" id="commande-${c.id_commande}">
                     <div class="commande-carte__entete" onclick="basculerCommande(${c.id_commande})" role="button" aria-expanded="false">
@@ -92,6 +104,11 @@
                     </div>
                     <div class="commande-carte__corps" id="corps-${c.id_commande}">
                         <p class="commande-carte__livraison">Mode de livraison : <strong>${c.type_livraison}</strong></p>
+                        ${annulable ? `
+                        <div class="annulation-zone" id="annulation-${c.id_commande}">
+                            <span class="countdown">Annulation possible encore <strong id="timer-${c.id_commande}">…</strong></span>
+                            <button class="btn btn-secondaire" onclick="annulerCommande(${c.id_commande})">Annuler la commande</button>
+                        </div>` : ''}
                         ${retourPossible ? `
                         <div class="form-retour">
                             <h4>Demander un retour</h4>
@@ -101,6 +118,27 @@
                     </div>
                 </article>`;
             }).join('');
+
+            // Démarrer un countdown pour chaque commande annulable
+            commandes.forEach(c => {
+                if (c.statut !== 'en_attente') return;
+                const expiration = new Date(c.date_commande).getTime() + 3 * 60 * 1000;
+                const timerEl = document.getElementById(`timer-${c.id_commande}`);
+                const zoneEl  = document.getElementById(`annulation-${c.id_commande}`);
+                if (!timerEl || !zoneEl) return;
+
+                timers[c.id_commande] = setInterval(() => {
+                    const restant = expiration - Date.now();
+                    if (restant <= 0) {
+                        clearInterval(timers[c.id_commande]);
+                        zoneEl.remove();
+                        return;
+                    }
+                    const min = Math.floor(restant / 60000);
+                    const sec = Math.floor((restant % 60000) / 1000).toString().padStart(2, '0');
+                    timerEl.textContent = `${min}:${sec}`;
+                }, 500);
+            });
         }
 
         function basculerCommande(idCommande) {
@@ -108,6 +146,17 @@
             const estOuverte = carte.classList.contains('ouverte');
             document.querySelectorAll('.commande-carte.ouverte').forEach(c => c.classList.remove('ouverte'));
             if (!estOuverte) carte.classList.add('ouverte');
+        }
+
+        async function annulerCommande(idCommande) {
+            if (!confirm(`Annuler la commande #${idCommande} ?`)) return;
+            const res = await appelAPI(`/commande/${idCommande}/annuler`, 'PUT');
+            if (res && res.statut === 200) {
+                afficherAlerte('alerte', `Commande #${idCommande} annulée.`, 'succes');
+                await chargerCommandes();
+            } else {
+                afficherAlerte('alerte', res?.donnees?.erreur || "Impossible d'annuler la commande.", 'erreur');
+            }
         }
 
         async function soumettreRetour(idCommande) {

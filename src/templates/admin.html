@@ -202,10 +202,11 @@
                                         <th>Total</th>
                                         <th>Livraison</th>
                                         <th>Statut</th>
+                                        <th>Action</th>
                                     </tr>
                                 </thead>
                                 <tbody id="tableau-commandes">
-                                    <tr><td colspan="6" class="chargement">Chargement…</td></tr>
+                                    <tr><td colspan="7" class="chargement">Chargement…</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -346,9 +347,11 @@
             }
 
             const statuts = ['en_attente','payee','expediee','livree','annulee'];
-            tbody.innerHTML = res.donnees.map(c => `
+            tbody.innerHTML = res.donnees.map(c => {
+                const peutAnnuler = c.statut !== 'annulee' && c.statut !== 'livree';
+                return `
                 <tr>
-                    <td>#${c.id_commande}</td>
+                    <td><strong>#${c.id_commande}</strong></td>
                     <td>${c.client_nom} ${c.client_prenom}</td>
                     <td>${formaterDate(c.date_commande)}</td>
                     <td>${formaterPrix(c.total)}</td>
@@ -362,8 +365,29 @@
                                 </option>`).join('')}
                         </select>
                     </td>
-                </tr>
-            `).join('');
+                    <td>
+                        ${peutAnnuler ? `
+                        <button class="btn btn-secondaire"
+                                style="padding:0.3rem 0.7rem; font-size:0.78rem; color:var(--erreur); border-color:var(--erreur);"
+                                onclick="annulerCommandeAdmin(${c.id_commande})">
+                            Annuler
+                        </button>` : '—'}
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        /* --- Annulation directe d'une commande (admin) --- */
+        async function annulerCommandeAdmin(idCommande) {
+            if (!confirm(`Annuler la commande #${idCommande} ?`)) return;
+            const res = await appelAPI(`/admin/commande/${idCommande}/statut`, 'PUT', { statut: 'annulee' });
+            if (res && res.statut === 200) {
+                afficherAlerte('alerte', `Commande #${idCommande} annulée.`, 'succes');
+                await chargerCommandes();
+                await chargerStats();
+            } else {
+                afficherAlerte('alerte', res?.donnees?.erreur || 'Erreur lors de l\'annulation.', 'erreur');
+            }
         }
 
         /* --- Mise à jour du statut d'une commande --- */
