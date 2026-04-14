@@ -1,5 +1,5 @@
 USE boutique;
-
+SET FOREIGN_KEY_CHECKS = 0;
 INSERT INTO Categorie (nom) VALUES
 ('Sport'),
 ('Bottes'),
@@ -25,6 +25,7 @@ INSERT INTO Livraison (type_livraison, prix, delai_estime) VALUES
 
 INSERT INTO Utilisateur (nom, prenom, email, adresse, mot_de_passe, role) VALUES
 ('Lefebvre','Marc','marc.lefebvre1@example.com','12 Rue des Pins, Quebec','pass123','client'),
+('Lefebvre','Marc','marc.lebvre1@example.com','12 Rue des Pins, Quebec','pass123','client'),
 ('Gagnon','Julie','julie.gagnon2@example.com','45 Avenue Cartier, Quebec','pass123','client'),
 ('Tremblay','Alex','alex.tremblay3@example.com','88 Boulevard Charest, Quebec','pass123','client'),
 ('Roy','Sophie','sophie.roy4@example.com','102 Rue Saint-Jean, Quebec','pass123','client'),
@@ -549,6 +550,7 @@ INSERT INTO Commande (id_user, id_livraison, total, statut) VALUES
 (99,3,109.99,'expediee'),
 (100,1,79.99,'livree');
 
+
 INSERT INTO Avis (id_user, id_produit, note, commentaire) VALUES
 (1,5,5,'Excellent produit'),
 (2,12,4,'Bon rapport qualite prix'),
@@ -754,3 +756,4 @@ INSERT INTO Retour (id_commande, raison) VALUES
 (100,'Produit endommage');
 
 UPDATE Produit SET statut = 'actif' WHERE statut IS NULL;
+SET FOREIGN_KEY_CHECKS = 1;

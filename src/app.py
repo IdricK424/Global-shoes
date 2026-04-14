@@ -1,3 +1,4 @@
+import requests
 # noinspection PyInterpreter
 from flask import Flask, request, jsonify, session, render_template, redirect
 from flask_bcrypt import Bcrypt
@@ -720,7 +721,6 @@ def mettre_a_jour_stock_admin(id_produit):
 
     except Exception as e:
         return jsonify({'erreur': str(e)}), 500
-
 
 # =================================================================
 # POINT D'ENTRÉE

@@ -1,3 +1,4 @@
+
 USE boutique;
 
 DELIMITER $$
