@@ -5,31 +5,44 @@ Projet de GLO-2005
 
 1. Installer Python et XAMPP
 2. Lancer MySQL dans XAMPP
-3. Copier config_example.py en config.py et remplir les identifiants
-4. Importer les fichiers SQL dans cet ordre :
-   - `src/database/schema.sql`
-   - `src/database/procedures.sql`
-   - `src/database/views.sql`
-   - `src/database/indexes.sql`
-   - `src/database/data_full.sql`
+3. Vérifier/modifier `src/config.py` avec tes identifiants MySQL (par défaut : `root` sans mot de passe sous XAMPP)
+4. Importer les fichiers SQL dans cet ordre via phpMyAdmin ou la ligne de commande :
+   - `src/database/schema.sql` — crée la base de données et toutes les tables
+   - `src/database/procedures.sql` — crée les procédures stockées
+   - `src/database/views.sql` — crée les vues
+   - `src/database/indexes.sql` — crée les index
+   - `src/database/data_full.sql` — insère les données de test (utilisateurs, produits, commandes)
 5. Installer les dépendances : `pip install flask flask-bcrypt mysql-connector-python`
-6. Lancer : `python app.py`
+6. Lancer depuis le dossier `src/` : `python app.py`
 7. Accéder à : http://127.0.0.1:5000/page/connexion
 
-## Compte administrateur
+## Comptes de test
 
-Le fichier `src/database/data_full.sql` inclut déjà un compte admin. Si la base de données a été modifiée (par exemple par `fix_passwords.py`) ou si la connexion admin échoue, regénérez le compte avec :
+### Compte administrateur
+
+Inclus dans `data_full.sql` :
+
+| Champ    | Valeur          |
+|----------|-----------------|
+| Email    | admin@admin.com |
+| Password | admin123        |
+
+Si la connexion admin échoue (base modifiée), regénérer le compte avec :
 
 ```bash
 python src/create_admin.py
 ```
 
-Identifiants créés ou remis à jour :
+### Comptes clients
 
-| Champ    | Valeur            |
-|----------|-------------------|
-| Email    | admin@admin.com   |
-| Password | admin123          |
+Tous les comptes clients de `data_full.sql` utilisent le même mot de passe :
+
+| Champ    | Valeur                          |
+|----------|---------------------------------|
+| Email    | marc.lefebvre1@example.com      |
+| Password | pass123                         |
+
+Les autres emails suivent le même format : `prenom.nom<N>@example.com` (ex. `julie.gagnon2@example.com`, `alex.tremblay3@example.com`, etc.).
 
 ### Panneau d'administration
 

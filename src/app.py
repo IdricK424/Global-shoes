@@ -500,6 +500,9 @@ def get_commandes_utilisateur():
                ORDER BY date_commande DESC""",
             (id_user,), fetch=True
         )
+        for c in commandes:
+            if hasattr(c.get('date_commande'), 'isoformat'):
+                c['date_commande'] = c['date_commande'].isoformat()
         return jsonify(commandes), 200
     except Exception as e:
         return jsonify({'erreur': str(e)}), 500
