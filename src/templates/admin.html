@@ -162,9 +162,6 @@
                         <a href="#" onclick="afficherPanneau('commandes', this)">Commandes</a>
                         <a href="#" onclick="afficherPanneau('produits', this)">Ajouter un produit</a>
                         <a href="#" onclick="afficherPanneau('stocks', this)">Gérer les stocks</a>
-                        <a href="#" onclick="afficherPanneau('statistiques', this)">Statistiques</a>
-                        <a href="#" onclick="afficherPanneau('promotions', this)">Promotions</a>
-                        <a href="#" onclick="afficherPanneau('reapprovisionnement', this)">Réapprovisionnement</a>
                     </nav>
                 </aside>
 
@@ -277,70 +274,6 @@
                         </form>
                     </section>
 
-                    <!-- Panneau : Statistiques détaillées (GET /admin/statistiques — GROUP BY statut) -->
-                    <section class="panneau-admin" id="panneau-statistiques" aria-labelledby="titre-statistiques">
-                        <h1 id="titre-statistiques">Statistiques détaillées</h1>
-                        <p class="sous-titre">Répartition des commandes et revenus par statut</p>
-                        <div class="tableau-conteneur">
-                            <table aria-label="Statistiques des commandes par statut">
-                                <thead>
-                                    <tr>
-                                        <th>Statut</th>
-                                        <th>Nb commandes</th>
-                                        <th>Revenus totaux</th>
-                                        <th>Panier moyen</th>
-                                        <th>Min</th>
-                                        <th>Max</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="tableau-statistiques">
-                                    <tr><td colspan="6" class="chargement">Chargement…</td></tr>
-                                </tbody>
-                            </table>
-                        </div>
-                        <button class="btn btn-secondaire" style="margin-top:1rem;" onclick="chargerStatistiques()">Actualiser</button>
-                    </section>
-
-                    <!-- Panneau : Promotions (POST /admin/promotion) -->
-                    <section class="panneau-admin" id="panneau-promotions" aria-labelledby="titre-promotions">
-                        <h1 id="titre-promotions">Appliquer une promotion</h1>
-                        <p class="sous-titre">Réduire le prix de tous les produits actifs d'une catégorie</p>
-                        <form id="form-promotion" class="form-produit" novalidate>
-                            <div class="form-groupe">
-                                <label for="promo-categorie">Catégorie</label>
-                                <select id="promo-categorie">
-                                    <option value="">Chargement…</option>
-                                </select>
-                                <span class="message-erreur">Sélection requise.</span>
-                            </div>
-                            <div class="form-groupe">
-                                <label for="promo-pourcentage">Réduction (%)</label>
-                                <input type="number" id="promo-pourcentage" min="1" max="99" step="1" placeholder="Ex : 20">
-                                <span class="message-erreur">Valeur entre 1 et 99 requise.</span>
-                            </div>
-                            <button type="submit" class="btn btn-primaire">Appliquer la promotion</button>
-                        </form>
-                    </section>
-
-                    <!-- Panneau : Réapprovisionnement (POST /admin/reapprovisionner) -->
-                    <section class="panneau-admin" id="panneau-reapprovisionnement" aria-labelledby="titre-reapprovisionnement">
-                        <h1 id="titre-reapprovisionnement">Réapprovisionnement automatique</h1>
-                        <p class="sous-titre">Ajouter du stock à tous les produits dont la quantité est sous un seuil</p>
-                        <form id="form-reapprovisionnement" class="form-produit" novalidate>
-                            <div class="form-groupe">
-                                <label for="reappr-seuil">Seuil de déclenchement</label>
-                                <input type="number" id="reappr-seuil" min="0" step="1" placeholder="Ex : 5">
-                                <span class="message-erreur">Valeur ≥ 0 requise.</span>
-                            </div>
-                            <div class="form-groupe">
-                                <label for="reappr-quantite">Quantité à ajouter</label>
-                                <input type="number" id="reappr-quantite" min="1" step="1" placeholder="Ex : 50">
-                                <span class="message-erreur">Valeur ≥ 1 requise.</span>
-                            </div>
-                            <button type="submit" class="btn btn-primaire">Réapprovisionner</button>
-                        </form>
-                    </section>
-
                     <!-- Panneau : Gestion des stocks -->
                     <section class="panneau-admin" id="panneau-stocks" aria-labelledby="titre-stocks">
                         <h1 id="titre-stocks">Gérer les stocks</h1>
@@ -379,7 +312,6 @@
             await chargerCommandes();
             await chargerOptionsFormulaire();
             await chargerStocks();
-            await chargerStatistiques();
         });
 
         /* --- Navigation entre les panneaux --- */
@@ -478,9 +410,8 @@
             ]);
 
             if (cats?.statut === 200) {
-                const optionsCats = cats.donnees.map(c => `<option value="${c.id_categorie}">${c.nom}</option>`).join('');
-                document.getElementById('p-categorie').innerHTML = optionsCats;
-                document.getElementById('promo-categorie').innerHTML = optionsCats;
+                document.getElementById('p-categorie').innerHTML =
+                    cats.donnees.map(c => `<option value="${c.id_categorie}">${c.nom}</option>`).join('');
             }
             if (marques?.statut === 200) {
                 document.getElementById('p-marque').innerHTML =
@@ -578,75 +509,6 @@
                 afficherAlerte('alerte', res?.donnees?.erreur || 'Erreur lors de la mise à jour.', 'erreur');
             }
         }
-
-        /* --- Statistiques détaillées (GET /admin/statistiques) --- */
-        async function chargerStatistiques() {
-            const res = await appelAPI('/admin/statistiques');
-            const tbody = document.getElementById('tableau-statistiques');
-            if (!res || res.statut !== 200) {
-                tbody.innerHTML = '<tr><td colspan="6">Erreur de chargement.</td></tr>';
-                return;
-            }
-            if (!res.donnees.length) {
-                tbody.innerHTML = '<tr><td colspan="6">Aucune donnée disponible.</td></tr>';
-                return;
-            }
-            tbody.innerHTML = res.donnees.map(s => `
-                <tr>
-                    <td>${formaterStatut(s.statut)}</td>
-                    <td>${s.nb_commandes}</td>
-                    <td>${formaterPrix(s.revenus_total || 0)}</td>
-                    <td>${formaterPrix(s.panier_moyen || 0)}</td>
-                    <td>${formaterPrix(s.commande_min || 0)}</td>
-                    <td>${formaterPrix(s.commande_max || 0)}</td>
-                </tr>`).join('');
-        }
-
-        /* --- Promotion (POST /admin/promotion) --- */
-        document.getElementById('form-promotion').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const catId      = parseInt(document.getElementById('promo-categorie').value);
-            const pourcentage = parseInt(document.getElementById('promo-pourcentage').value);
-
-            if (!catId) { definirErreurChamp('promo-categorie', 'Sélection requise.'); return; }
-            else         { definirErreurChamp('promo-categorie', ''); }
-
-            if (!pourcentage || pourcentage < 1 || pourcentage > 99) {
-                definirErreurChamp('promo-pourcentage', 'Valeur entre 1 et 99 requise.'); return;
-            } else { definirErreurChamp('promo-pourcentage', ''); }
-
-            const res = await appelAPI('/admin/promotion', 'POST', { id_categorie: catId, pourcentage });
-            if (res && res.statut === 200) {
-                afficherAlerte('alerte', res.donnees.message || 'Promotion appliquée.', 'succes');
-                document.getElementById('form-promotion').reset();
-            } else {
-                afficherAlerte('alerte', res?.donnees?.erreur || 'Erreur lors de l\'application.', 'erreur');
-            }
-        });
-
-        /* --- Réapprovisionnement (POST /admin/reapprovisionner) --- */
-        document.getElementById('form-reapprovisionnement').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const seuil        = parseInt(document.getElementById('reappr-seuil').value);
-            const quantiteAjout = parseInt(document.getElementById('reappr-quantite').value);
-
-            if (isNaN(seuil) || seuil < 0) {
-                definirErreurChamp('reappr-seuil', 'Valeur ≥ 0 requise.'); return;
-            } else { definirErreurChamp('reappr-seuil', ''); }
-
-            if (!quantiteAjout || quantiteAjout < 1) {
-                definirErreurChamp('reappr-quantite', 'Valeur ≥ 1 requise.'); return;
-            } else { definirErreurChamp('reappr-quantite', ''); }
-
-            const res = await appelAPI('/admin/reapprovisionner', 'POST', { seuil, quantite_ajout: quantiteAjout });
-            if (res && res.statut === 200) {
-                afficherAlerte('alerte', res.donnees.message || 'Stock réapprovisionné.', 'succes');
-                document.getElementById('form-reapprovisionnement').reset();
-                await chargerStocks();
-            } else {
-                afficherAlerte('alerte', res?.donnees?.erreur || 'Erreur lors du réapprovisionnement.', 'erreur');
-            }
-        });
 
         /* --- Utilitaires --- */
         function formaterStatut(statut) {

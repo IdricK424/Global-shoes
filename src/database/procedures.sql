@@ -138,18 +138,4 @@ BEGIN
     WHERE quantite < p_seuil;
 END $$
 
--- ----------------------------------------------------------------
--- Trigger : journaliser chaque changement de statut d'une commande
--- Alimenté automatiquement à chaque UPDATE sur Commande.statut
--- ----------------------------------------------------------------
-CREATE TRIGGER trg_historique_statut_commande
-AFTER UPDATE ON Commande
-FOR EACH ROW
-BEGIN
-    IF NEW.statut <> OLD.statut THEN
-        INSERT INTO HistoriqueStatutCommande (id_commande, ancien_statut, nouveau_statut)
-        VALUES (NEW.id_commande, OLD.statut, NEW.statut);
-    END IF;
-END $$
-
 DELIMITER ;

@@ -116,12 +116,3 @@ CREATE TABLE Avis (
     FOREIGN KEY (id_user) REFERENCES Utilisateur(id_user),
     FOREIGN KEY (id_produit) REFERENCES Produit(id_produit)
 );
-
-CREATE TABLE HistoriqueStatutCommande (
-    id_historique INT AUTO_INCREMENT PRIMARY KEY,
-    id_commande   INT NOT NULL,
-    ancien_statut ENUM('en_attente','payee','expediee','livree','annulee') NOT NULL,
-    nouveau_statut ENUM('en_attente','payee','expediee','livree','annulee') NOT NULL,
-    date_changement DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (id_commande) REFERENCES Commande(id_commande)
-);
