@@ -677,12 +677,27 @@ def ajouter_produit():
 
         if not nom:
             return jsonify({'erreur': 'Le nom du produit est requis'}), 400
+        if len(nom) > 150:
+            return jsonify({'erreur': 'Le nom ne peut pas dépasser 150 caractères'}), 400
+        if description and len(description) > 2000:
+            return jsonify({'erreur': 'La description ne peut pas dépasser 2000 caractères'}), 400
+        if couleur and len(couleur) > 50:
+            return jsonify({'erreur': 'La couleur ne peut pas dépasser 50 caractères'}), 400
+        if type_produit and len(type_produit) > 50:
+            return jsonify({'erreur': 'Le type ne peut pas dépasser 50 caractères'}), 400
+
+        genres_valides = {'Homme', 'Femme', 'Unisexe'}
+        if genre and genre not in genres_valides:
+            return jsonify({'erreur': f'Genre invalide. Valeurs acceptées : {genres_valides}'}), 400
+
         try:
             prix = float(prix)
             if prix <= 0:
                 raise ValueError
         except (ValueError, TypeError):
             return jsonify({'erreur': 'Le prix doit être un nombre positif'}), 400
+        if prix > 9999.99:
+            return jsonify({'erreur': 'Le prix ne peut pas dépasser 9 999,99 $'}), 400
 
         for champ, valeur in [('id_categorie', id_categorie),
                                ('id_fournisseur', id_fournisseur),
@@ -769,6 +784,8 @@ def mettre_a_jour_stock_admin(id_produit):
                 raise ValueError
         except (ValueError, TypeError):
             return jsonify({'erreur': 'La quantité doit être un entier positif ou nul'}), 400
+        if quantite > 99999:
+            return jsonify({'erreur': 'La quantité ne peut pas dépasser 99 999 unités'}), 400
 
         execute_query(
             "UPDATE Stock SET quantite = %s WHERE id_produit = %s",

@@ -224,12 +224,12 @@
                             </div>
                             <div class="form-groupe">
                                 <label for="p-description">Description</label>
-                                <textarea id="p-description" rows="3" style="padding:0.75rem 1rem; border:1px solid var(--gris-clair); border-radius:var(--radius); font-family:var(--font-corps); font-size:0.95rem; width:100%; resize:vertical; background:var(--blanc);" placeholder="Description du produit…"></textarea>
+                                <textarea id="p-description" rows="3" maxlength="2000" style="padding:0.75rem 1rem; border:1px solid var(--gris-clair); border-radius:var(--radius); font-family:var(--font-corps); font-size:0.95rem; width:100%; resize:vertical; background:var(--blanc);" placeholder="Description du produit…"></textarea>
                             </div>
                             <div class="form-grille-2">
                                 <div class="form-groupe">
                                     <label for="p-prix">Prix (CAD)</label>
-                                    <input type="number" id="p-prix" min="0.01" step="0.01" placeholder="99.99">
+                                    <input type="number" id="p-prix" min="0.01" max="9999.99" step="0.01" placeholder="99.99">
                                     <span class="message-erreur">Prix positif requis.</span>
                                 </div>
                                 <div class="form-groupe">
@@ -439,6 +439,7 @@
             else       { definirErreurChamp('p-nom', ''); }
 
             if (!prix || prix <= 0) { definirErreurChamp('p-prix', 'Prix positif requis.'); valide = false; }
+            else if (prix > 9999.99) { definirErreurChamp('p-prix', 'Le prix ne peut pas dépasser 9 999,99 $.'); valide = false; }
             else                    { definirErreurChamp('p-prix', ''); }
 
             if (!valide) return;
@@ -479,7 +480,7 @@
                     <td>${s.quantite}</td>
                     <td>
                         <input class="stock-input" type="number" min="0"
-                               id="stock-${s.id_produit}" value="${s.quantite}"
+                               id="stock-${s.id_produit}" value="${s.quantite}" max="99999"
                                aria-label="Nouvelle quantité pour ${s.produit}">
                     </td>
                     <td>
@@ -498,6 +499,10 @@
 
             if (isNaN(quantite) || quantite < 0) {
                 afficherAlerte('alerte', 'La quantité doit être un entier positif ou nul.', 'erreur');
+                return;
+            }
+            if (quantite > 99999) {
+                afficherAlerte('alerte', 'La quantité ne peut pas dépasser 99 999 unités.', 'erreur');
                 return;
             }
 
