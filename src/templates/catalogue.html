@@ -6,7 +6,6 @@
     <title>Catalogue — Global Shoes & Accessories</title>
     <link rel="stylesheet" href="/static/style.css">
     <style>
-        /* ── ENTÊTE CATALOGUE ── */
         .catalogue-entete {
             display: flex;
             justify-content: space-between;
@@ -16,16 +15,10 @@
             gap: 1rem;
         }
         .catalogue-entete h1 { margin-bottom: 0.25rem; }
-        .catalogue-entete p  { color: var(--gris-moyen); font-size: 0.9rem; }
-
-        /* ── FILTRES ── */
-        .filtres {
-            display: flex;
-            gap: 0.75rem;
-            flex-wrap: wrap;
-            margin-bottom: 2rem;
-            align-items: center;
-        }
+        .catalogue-entete p { color: var(--gris-moyen); font-size: 0.9rem; }
+        .filtres { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem; align-items: center; }
+        .filtres-genre { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 2rem; align-items: center; }
+        .filtres-separateur { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gris-moyen); margin-right: 0.25rem; }
         .filtre-btn {
             padding: 0.45rem 1.1rem;
             border: 1px solid var(--gris-clair);
@@ -38,14 +31,11 @@
             font-family: var(--font-corps);
             transition: all var(--transition);
         }
-        .filtre-btn:hover,
-        .filtre-btn.actif {
+        .filtre-btn:hover, .filtre-btn.actif {
             background-color: var(--noir);
             color: var(--blanc);
             border-color: var(--noir);
         }
-
-        /* ── BARRE DE RECHERCHE ── */
         .recherche-conteneur { position: relative; max-width: 280px; }
         .recherche-conteneur input {
             padding: 0.5rem 1rem 0.5rem 2.4rem;
@@ -67,56 +57,11 @@
             font-size: 0.9rem;
             pointer-events: none;
         }
-
-        /* ── CARTE PRODUIT — IMAGE ── */
-        .carte-produit__image {
-            position: relative;
-            width: 100%;
-            aspect-ratio: 1 / 1;
-            overflow: hidden;
-            background-color: #f5f5f3;
-            border-radius: var(--radius, 8px) var(--radius, 8px) 0 0;
-        }
-        .carte-produit__image img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
-            transition: transform 0.4s ease;
-        }
-        .carte-produit:hover .carte-produit__image img {
-            transform: scale(1.05); /* zoom léger au survol */
-        }
-        /* Placeholder emoji affiché si l'image échoue */
-        .carte-produit__placeholder {
-            position: absolute;
-            inset: 0;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            font-size: 3rem;
-            background-color: #f5f5f3;
-        }
-
-        /* ── AUCUN RÉSULTAT ── */
-        .aucun-resultat {
-            text-align: center;
-            padding: 4rem 2rem;
-            color: var(--gris-moyen);
-        }
-        .aucun-resultat p:first-child {
-            font-family: var(--font-titre);
-            font-size: 1.5rem;
-            margin-bottom: 0.5rem;
-            color: var(--noir);
-        }
+        .aucun-resultat { text-align: center; padding: 4rem 2rem; color: var(--gris-moyen); }
+        .aucun-resultat p:first-child { font-family: var(--font-titre); font-size: 1.5rem; margin-bottom: 0.5rem; color: var(--noir); }
     </style>
 </head>
 <body>
-
-    <!-- ══════════════════════════════════════
-         NAVIGATION
-    ══════════════════════════════════════ -->
     <nav class="navbar" role="navigation" aria-label="Navigation principale">
         <a href="/page/catalogue" class="navbar__logo">Global <span>Shoes</span></a>
         <div class="navbar__links">
@@ -132,13 +77,8 @@
         </div>
     </nav>
 
-    <!-- ══════════════════════════════════════
-         CONTENU PRINCIPAL
-    ══════════════════════════════════════ -->
     <main>
         <div class="conteneur">
-
-            <!-- Entête + Recherche -->
             <div class="catalogue-entete">
                 <div>
                     <h1>Catalogue</h1>
@@ -146,221 +86,137 @@
                 </div>
                 <div class="recherche-conteneur">
                     <span class="icone-recherche">&#x2315;</span>
-                    <input type="search"
-                           id="champ-recherche"
-                           placeholder="Rechercher un produit…"
-                           aria-label="Recherche">
+                    <input type="search" id="champ-recherche" placeholder="Rechercher un produit…" aria-label="Recherche">
                 </div>
             </div>
 
-            <!-- Filtres catégories -->
             <div class="filtres" role="group" aria-label="Filtrer par catégorie">
-                <button class="filtre-btn actif"
-                        data-categorie=""
-                        onclick="filtrerCategorie(this, '')">Tous</button>
+                <button class="filtre-btn actif" data-categorie="" onclick="filtrerCategorie(this, '')">Tous</button>
             </div>
 
-            <!-- Zone d'alertes -->
+            <div class="filtres-genre" role="group" aria-label="Filtrer par genre">
+                <span class="filtres-separateur">Genre</span>
+                <button class="filtre-btn actif" data-genre="" onclick="filtrerGenre(this, '')">Tous</button>
+                <button class="filtre-btn" data-genre="Homme" onclick="filtrerGenre(this, 'Homme')">Homme</button>
+                <button class="filtre-btn" data-genre="Femme" onclick="filtrerGenre(this, 'Femme')">Femme</button>
+                <button class="filtre-btn" data-genre="Unisexe" onclick="filtrerGenre(this, 'Unisexe')">Unisexe</button>
+            </div>
+
             <div id="alerte" class="alerte" role="alert"></div>
 
-            <!-- Grille produits -->
             <div id="grille-produits" class="grille-produits">
                 <div class="chargement">Chargement des produits…</div>
             </div>
-
         </div>
     </main>
 
-    <!-- ══════════════════════════════════════
-         PIED DE PAGE
-    ══════════════════════════════════════ -->
-    <footer>
-        <p>&copy; 2024 Global <span>Shoes</span> &amp; Accessories</p>
-    </footer>
+    <footer><p>&copy; 2024 Global <span>Shoes</span> & Accessories</p></footer>
 
-    <!-- ══════════════════════════════════════
-         SCRIPTS
-    ══════════════════════════════════════ -->
     <script src="/static/main.js"></script>
     <script>
-
-        /* ────────────────────────────────────────
-           IMAGES PAR CATÉGORIE
-        ──────────────────────────────────────── */
-        const IMAGES_CATEGORIES = {
-            'Sport':    'https://pplx-res.cloudinary.com/image/upload/pplx_search_images/703da816b901c8377a546d3a219a8d1caa0fea7b.jpg',
-            'Bottes':   'https://pplx-res.cloudinary.com/image/upload/pplx_search_images/4a8e37ce998155d0f17f0cc9a68fd3b37ede49c6.jpg',
-            'Sandales': 'https://pplx-res.cloudinary.com/image/upload/pplx_search_images/1b167c50ff2dea6ccc03ea1eafa5f3a8f95b9f11.jpg',
-            'Casual':   'https://pplx-res.cloudinary.com/image/upload/pplx_search_images/c7babefc29ddc63f8f8e6d4f547c54e8628b7b04.jpg'
-        };
-
-        /* ────────────────────────────────────────
-           ÉTAT GLOBAL
-        ──────────────────────────────────────── */
-        let tousProduits    = [];
+        let tousProduits = [];
         let categorieActive = '';
+        let genreActif = '';
 
-        /* ────────────────────────────────────────
-           INITIALISATION AU CHARGEMENT
-        ──────────────────────────────────────── */
         document.addEventListener('DOMContentLoaded', async () => {
             await majBadgePanier();
+            await afficherLienAdminSiNecessaire();
             await chargerProduits();
             await chargerCategories();
         });
 
-        /* ────────────────────────────────────────
-           CHARGER LES PRODUITS DEPUIS L'API
-        ──────────────────────────────────────── */
         async function chargerProduits(idCategorie = '') {
-            const url = idCategorie
-                ? `/api/produits?categorie=${idCategorie}`
-                : '/api/produits';
-
+            const url = idCategorie ? `/api/produits?categorie=${idCategorie}` : '/api/produits';
             const res = await appelAPI(url);
-
             if (!res || res.statut !== 200) {
                 afficherAlerte('alerte', 'Impossible de charger les produits.', 'erreur');
                 return;
             }
-
             tousProduits = res.donnees;
-            afficherProduits(tousProduits);
+            appliquerFiltres();
         }
 
-        /* ────────────────────────────────────────
-           CHARGER LES CATÉGORIES POUR LES FILTRES
-        ──────────────────────────────────────── */
         async function chargerCategories() {
             const res = await appelAPI('/categories');
             if (!res || res.statut !== 200) return;
-
             const conteneurFiltres = document.querySelector('.filtres');
-
             res.donnees.forEach(cat => {
                 const btn = document.createElement('button');
-                btn.className         = 'filtre-btn';
+                btn.className = 'filtre-btn';
                 btn.dataset.categorie = cat.id_categorie;
-                btn.textContent       = cat.nom;
+                btn.textContent = cat.nom;
                 btn.setAttribute('onclick', `filtrerCategorie(this, '${cat.id_categorie}')`);
                 conteneurFiltres.appendChild(btn);
             });
         }
 
-        /* ────────────────────────────────────────
-           AFFICHER LES CARTES PRODUITS
-        ──────────────────────────────────────── */
         function afficherProduits(produits) {
-            const grille   = document.getElementById('grille-produits');
+            const grille = document.getElementById('grille-produits');
             const compteur = document.getElementById('compteur-produits');
-
-            /* Cas : aucun produit */
             if (produits.length === 0) {
-                grille.innerHTML = `
-                    <div class="aucun-resultat" style="grid-column:1/-1">
-                        <p>Aucun résultat</p>
-                        <p>Essayez d'autres filtres ou termes de recherche.</p>
-                    </div>`;
+                grille.innerHTML = `<div class="aucun-resultat" style="grid-column:1/-1"><p>Aucun résultat</p><p>Essayez d'autres filtres ou termes de recherche.</p></div>`;
                 compteur.textContent = 'Aucun produit trouvé';
                 return;
             }
-
-            /* Mise à jour du compteur */
             compteur.textContent = `${produits.length} produit${produits.length > 1 ? 's' : ''}`;
-
-            /* Génération des cartes */
-            grille.innerHTML = produits.map(p => {
-                /* Image selon la catégorie, fallback sur Casual */
-                const imgUrl = IMAGES_CATEGORIES[p.categorie]
-                             || IMAGES_CATEGORIES['Casual'];
-
-                return `
-                <article class="carte-produit"
-                         onclick="window.location.href='/page/produit/${p.id_produit}'"
-                         role="button"
-                         tabindex="0"
-                         aria-label="Voir ${p.nom}"
-                         onkeydown="if(event.key==='Enter')window.location.href='/page/produit/${p.id_produit}'">
-
-                    <!-- Image du produit -->
+            grille.innerHTML = produits.map(p => `
+                <article class="carte-produit" onclick="window.location.href='/page/produit/${p.id_produit}'"
+                         role="button" tabindex="0" aria-label="Voir ${p.nom}">
                     <div class="carte-produit__image">
-                        <img src="${imgUrl}"
-                             alt="${p.nom}"
-                             width="400"
-                             height="400"
-                             loading="lazy"
-                             onerror="
-                                 this.style.display='none';
-                                 this.nextElementSibling.style.display='flex';
-                             ">
-                        <!-- Fallback emoji si l'image ne charge pas -->
                         <span class="carte-produit__placeholder" aria-hidden="true">👟</span>
                     </div>
-
-                    <!-- Informations produit -->
                     <div class="carte-produit__corps">
                         <p class="carte-produit__marque">${p.marque || ''}</p>
                         <h3 class="carte-produit__nom">${p.nom}</h3>
                         <p class="carte-produit__prix">${formaterPrix(p.prix)}</p>
-                        <p class="carte-produit__categorie">
-                            ${p.categorie || ''} · ${p.couleur || ''}
-                        </p>
+                        <p class="carte-produit__categorie">${p.categorie || ''} · ${p.couleur || ''}</p>
                     </div>
-
-                </article>`;
-            }).join('');
+                </article>
+            `).join('');
         }
 
-        /* ────────────────────────────────────────
-           FILTRER PAR CATÉGORIE
-        ──────────────────────────────────────── */
-        function filtrerCategorie(btn, idCategorie) {
-            /* Désactiver tous les boutons, activer celui cliqué */
-            document.querySelectorAll('.filtre-btn')
-                    .forEach(b => b.classList.remove('actif'));
-            btn.classList.add('actif');
-
-            categorieActive = idCategorie;
-
-            /* Recharger les produits puis appliquer la recherche en cours */
-            const recherche = document.getElementById('champ-recherche').value.toLowerCase();
-            chargerProduits(idCategorie).then(() => filtrerRecherche(recherche));
-        }
-
-        /* ────────────────────────────────────────
-           FILTRER PAR TERME DE RECHERCHE
-        ──────────────────────────────────────── */
-        function filtrerRecherche(terme) {
-            if (!terme) {
-                afficherProduits(tousProduits);
-                return;
+        /* Applique les filtres genre + recherche sur tousProduits */
+        function appliquerFiltres() {
+            let resultats = tousProduits;
+            if (genreActif) {
+                resultats = resultats.filter(p =>
+                    (p.genre || '').toLowerCase() === genreActif.toLowerCase()
+                );
             }
-
-            const filtres = tousProduits.filter(p =>
-                p.nom.toLowerCase().includes(terme)               ||
-                (p.marque    || '').toLowerCase().includes(terme) ||
-                (p.categorie || '').toLowerCase().includes(terme)
-            );
-
-            afficherProduits(filtres);
+            const terme = document.getElementById('champ-recherche').value.toLowerCase();
+            if (terme) {
+                resultats = resultats.filter(p =>
+                    p.nom.toLowerCase().includes(terme) ||
+                    (p.marque || '').toLowerCase().includes(terme) ||
+                    (p.categorie || '').toLowerCase().includes(terme)
+                );
+            }
+            afficherProduits(resultats);
         }
 
-        /* Écouter la saisie dans le champ de recherche */
-        document.getElementById('champ-recherche')
-                .addEventListener('input', e => {
-                    filtrerRecherche(e.target.value.toLowerCase());
-                });
+        function filtrerCategorie(btn, idCategorie) {
+            document.querySelectorAll('.filtres .filtre-btn').forEach(b => b.classList.remove('actif'));
+            btn.classList.add('actif');
+            categorieActive = idCategorie;
+            chargerProduits(idCategorie);
+        }
 
-        /* ────────────────────────────────────────
-           DÉCONNEXION
-        ──────────────────────────────────────── */
-        document.getElementById('lien-deconnexion')
-                .addEventListener('click', async e => {
-                    e.preventDefault();
-                    await appelAPI('/deconnexion', 'POST');
-                    window.location.href = '/page/connexion';
-                });
+        function filtrerGenre(btn, genre) {
+            document.querySelectorAll('.filtres-genre .filtre-btn').forEach(b => b.classList.remove('actif'));
+            btn.classList.add('actif');
+            genreActif = genre;
+            appliquerFiltres();
+        }
 
+        document.getElementById('champ-recherche').addEventListener('input', () => {
+            appliquerFiltres();
+        });
+
+        document.getElementById('lien-deconnexion').addEventListener('click', async (e) => {
+            e.preventDefault();
+            await appelAPI('/deconnexion', 'POST');
+            window.location.href = '/page/connexion';
+        });
     </script>
 </body>
 </html>

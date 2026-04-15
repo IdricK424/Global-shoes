@@ -1,5 +1,4 @@
-import requests
-# noinspection PyInterpreter
+import os
 from flask import Flask, request, jsonify, session, render_template, redirect
 from flask_bcrypt import Bcrypt
 from datetime import datetime, timedelta
@@ -11,7 +10,7 @@ from auth import (
 )
 
 app = Flask(__name__)
-app.secret_key = 'cle_secrete_a_changer_en_production'
+app.secret_key = os.environ.get('SECRET_KEY', 'cle_secrete_a_changer_en_production')
 bcrypt.init_app(app)
 
 # =================================================================
@@ -64,27 +63,25 @@ def api_get_produits():
         id_categorie = request.args.get('categorie')
         genre        = request.args.get('genre', '').strip()
 
-        conditions = ["statut = 'actif'"]
+        # Construction de la requête sans f-string : seules les valeurs
+        # utilisateur passent via des paramètres %s (jamais dans la requête elle-même)
+        query  = "SELECT * FROM vue_produits_complets WHERE statut = 'actif'"
         params = []
 
         if id_categorie:
             if not valider_entier_positif(id_categorie):
                 return jsonify({'erreur': 'Identifiant de catégorie invalide'}), 400
-            conditions.append("id_categorie = %s")
+            query += " AND id_categorie = %s"
             params.append(int(id_categorie))
 
         if genre:
-            conditions.append("genre = %s")
+            query += " AND genre = %s"
             params.append(genre)
 
-        where = " AND ".join(conditions)
-        produits = execute_query(
-            f"SELECT * FROM vue_produits_complets WHERE {where}",
-            tuple(params), fetch=True
-        )
+        produits = execute_query(query, tuple(params), fetch=True)
         return jsonify(produits), 200
     except Exception as e:
-        return jsonify({'erreur': str(e)}), 500
+        app.logger.error(f'Erreur : {e}'); return jsonify({'erreur': 'Erreur interne du serveur'}), 500
 
 
 @app.route('/api/produits/<int:id_produit>', methods=['GET'])
@@ -120,7 +117,7 @@ def inscription():
     haché avec bcrypt avant insertion — jamais stocké en clair.
     """
     try:
-        donnees = request.get_json()
+        donnees = request.get_json(force=True, silent=True)
         if not donnees:
             return jsonify({'erreur': 'Données manquantes'}), 400
 
@@ -152,7 +149,7 @@ def inscription():
         return jsonify({'message': 'Inscription réussie'}), 201
 
     except Exception as e:
-        return jsonify({'erreur': str(e)}), 500
+        app.logger.error(f'Erreur : {e}'); return jsonify({'erreur': 'Erreur interne du serveur'}), 500
 
 
 @app.route('/connexion', methods=['POST'])
@@ -164,7 +161,7 @@ def connexion():
     Message d'erreur générique pour ne pas révéler lequel des deux champs est erroné.
     """
     try:
-        donnees = request.get_json()
+        donnees = request.get_json(force=True, silent=True)
         if not donnees:
             return jsonify({'erreur': 'Données manquantes'}), 400
 
@@ -189,7 +186,7 @@ def connexion():
         return jsonify({'message': f'Bienvenue, {utilisateur["nom"]}', 'role': utilisateur['role']}), 200
 
     except Exception as e:
-        return jsonify({'erreur': str(e)}), 500
+        app.logger.error(f'Erreur : {e}'); return jsonify({'erreur': 'Erreur interne du serveur'}), 500
 
 
 @app.route('/api/session', methods=['GET'])
@@ -227,17 +224,17 @@ def get_produit(id_produit):
             return jsonify({'erreur': 'Produit introuvable'}), 404
 
         stock = execute_query(
-            "SELECT quantite, entrepot FROM vue_stock_produits WHERE produit = %s",
-            (produits[0]['nom'],), fetch=True
+            "SELECT quantite, entrepot FROM vue_stock_produits WHERE id_produit = %s",
+            (id_produit,), fetch=True
         )
         avis = execute_query(
-            "SELECT utilisateur, note, commentaire, date_avis FROM vue_avis_produits WHERE produit = %s",
-            (produits[0]['nom'],), fetch=True
+            "SELECT utilisateur, note, commentaire, date_avis FROM vue_avis_produits WHERE id_produit = %s",
+            (id_produit,), fetch=True
         )
         return jsonify({'produit': produits[0], 'stock': stock, 'avis': avis}), 200
 
     except Exception as e:
-        return jsonify({'erreur': str(e)}), 500
+        app.logger.error(f'Erreur : {e}'); return jsonify({'erreur': 'Erreur interne du serveur'}), 500
 
 
 # =================================================================
@@ -276,7 +273,7 @@ def get_panier():
         return jsonify({'panier': contenu, 'total': round(total, 2)}), 200
 
     except Exception as e:
-        return jsonify({'erreur': str(e)}), 500
+        app.logger.error(f'Erreur : {e}'); return jsonify({'erreur': 'Erreur interne du serveur'}), 500
 
 
 @app.route('/panier/ajouter', methods=['POST'])
@@ -288,7 +285,9 @@ def ajouter_au_panier():
     Utilise la procédure ajouter_au_panier (ON DUPLICATE KEY UPDATE).
     """
     try:
-        donnees    = request.get_json()
+        donnees    = request.get_json(force=True, silent=True)
+        if not donnees:
+            return jsonify({'erreur': 'Données manquantes'}), 400
         id_produit = donnees.get('id_produit')
         quantite   = donnees.get('quantite', 1)
         id_user    = session['id_user']
@@ -325,7 +324,7 @@ def ajouter_au_panier():
         return jsonify({'message': 'Produit ajouté au panier'}), 200
 
     except Exception as e:
-        return jsonify({'erreur': str(e)}), 500
+        app.logger.error(f'Erreur : {e}'); return jsonify({'erreur': 'Erreur interne du serveur'}), 500
 
 
 @app.route('/panier/modifier', methods=['PUT'])
@@ -339,7 +338,9 @@ def modifier_quantite_panier():
     Vérifie que le stock est suffisant avant toute modification.
     """
     try:
-        donnees           = request.get_json()
+        donnees           = request.get_json(force=True, silent=True)
+        if not donnees:
+            return jsonify({'erreur': 'Données manquantes'}), 400
         id_produit        = donnees.get('id_produit')
         nouvelle_quantite = donnees.get('nouvelle_quantite')
         id_user           = session['id_user']
@@ -380,7 +381,7 @@ def modifier_quantite_panier():
         return jsonify({'message': 'Quantité mise à jour'}), 200
 
     except Exception as e:
-        return jsonify({'erreur': str(e)}), 500
+        app.logger.error(f'Erreur : {e}'); return jsonify({'erreur': 'Erreur interne du serveur'}), 500
 
 
 @app.route('/panier/retirer', methods=['DELETE'])
@@ -391,7 +392,9 @@ def retirer_du_panier():
     Vérifie que le panier appartient à l'utilisateur connecté.
     """
     try:
-        donnees    = request.get_json()
+        donnees    = request.get_json(force=True, silent=True)
+        if not donnees:
+            return jsonify({'erreur': 'Données manquantes'}), 400
         id_produit = donnees.get('id_produit')
         id_user    = session['id_user']
 
@@ -412,7 +415,7 @@ def retirer_du_panier():
         return jsonify({'message': 'Produit retiré du panier'}), 200
 
     except Exception as e:
-        return jsonify({'erreur': str(e)}), 500
+        app.logger.error(f'Erreur : {e}'); return jsonify({'erreur': 'Erreur interne du serveur'}), 500
 
 
 # =================================================================
@@ -435,7 +438,9 @@ def passer_commande():
     Tout est dans un try-except pour éviter un état incohérent.
     """
     try:
-        donnees      = request.get_json()
+        donnees      = request.get_json(force=True, silent=True)
+        if not donnees:
+            return jsonify({'erreur': 'Données manquantes'}), 400
         id_user      = session['id_user']
         id_livraison = donnees.get('id_livraison')
 
@@ -484,7 +489,7 @@ def passer_commande():
         return jsonify({'message': 'Commande passée avec succès'}), 201
 
     except Exception as e:
-        return jsonify({'erreur': str(e)}), 500
+        app.logger.error(f'Erreur : {e}'); return jsonify({'erreur': 'Erreur interne du serveur'}), 500
 
 
 @app.route('/commandes', methods=['GET'])
@@ -504,7 +509,7 @@ def get_commandes_utilisateur():
         )
         return jsonify(commandes), 200
     except Exception as e:
-        return jsonify({'erreur': str(e)}), 500
+        app.logger.error(f'Erreur : {e}'); return jsonify({'erreur': 'Erreur interne du serveur'}), 500
 
 
 @app.route('/commande/<int:id_commande>/annuler', methods=['PUT'])
@@ -538,7 +543,7 @@ def annuler_commande(id_commande):
         return jsonify({'message': 'Commande annulée avec succès'}), 200
 
     except Exception as e:
-        return jsonify({'erreur': str(e)}), 500
+        app.logger.error(f'Erreur : {e}'); return jsonify({'erreur': 'Erreur interne du serveur'}), 500
 
 
 # =================================================================
@@ -554,7 +559,9 @@ def ajouter_avis():
     de la contrainte CHECK dans le schéma SQL.
     """
     try:
-        donnees     = request.get_json()
+        donnees     = request.get_json(force=True, silent=True)
+        if not donnees:
+            return jsonify({'erreur': 'Données manquantes'}), 400
         id_produit  = donnees.get('id_produit')
         note        = donnees.get('note')
         commentaire = donnees.get('commentaire', '').strip()
@@ -568,6 +575,8 @@ def ajouter_avis():
                 raise ValueError
         except (ValueError, TypeError):
             return jsonify({'erreur': 'La note doit être un entier entre 1 et 5'}), 400
+        if not commentaire:
+            return jsonify({'erreur': 'Un commentaire est requis'}), 400
 
         execute_query(
             "INSERT INTO Avis (id_user, id_produit, note, commentaire) VALUES (%s, %s, %s, %s)",
@@ -576,7 +585,7 @@ def ajouter_avis():
         return jsonify({'message': 'Avis ajouté avec succès'}), 201
 
     except Exception as e:
-        return jsonify({'erreur': str(e)}), 500
+        app.logger.error(f'Erreur : {e}'); return jsonify({'erreur': 'Erreur interne du serveur'}), 500
 
 
 # =================================================================
@@ -591,7 +600,9 @@ def demander_retour():
     Vérifie que la commande appartient à l'utilisateur connecté.
     """
     try:
-        donnees     = request.get_json()
+        donnees     = request.get_json(force=True, silent=True)
+        if not donnees:
+            return jsonify({'erreur': 'Données manquantes'}), 400
         id_commande = donnees.get('id_commande')
         raison      = donnees.get('raison', '').strip()
         id_user     = session['id_user']
@@ -615,7 +626,7 @@ def demander_retour():
         return jsonify({'message': 'Demande de retour soumise'}), 201
 
     except Exception as e:
-        return jsonify({'erreur': str(e)}), 500
+        app.logger.error(f'Erreur : {e}'); return jsonify({'erreur': 'Erreur interne du serveur'}), 500
 
 
 # =================================================================
@@ -627,7 +638,7 @@ def get_categories():
     try:
         return jsonify(execute_query("SELECT * FROM Categorie ORDER BY nom", fetch=True)), 200
     except Exception as e:
-        return jsonify({'erreur': str(e)}), 500
+        app.logger.error(f'Erreur : {e}'); return jsonify({'erreur': 'Erreur interne du serveur'}), 500
 
 
 @app.route('/marques', methods=['GET'])
@@ -635,7 +646,7 @@ def get_marques():
     try:
         return jsonify(execute_query("SELECT * FROM Marque ORDER BY nom", fetch=True)), 200
     except Exception as e:
-        return jsonify({'erreur': str(e)}), 500
+        app.logger.error(f'Erreur : {e}'); return jsonify({'erreur': 'Erreur interne du serveur'}), 500
 
 
 @app.route('/fournisseurs', methods=['GET'])
@@ -643,7 +654,7 @@ def get_fournisseurs():
     try:
         return jsonify(execute_query("SELECT * FROM Fournisseur ORDER BY nom", fetch=True)), 200
     except Exception as e:
-        return jsonify({'erreur': str(e)}), 500
+        app.logger.error(f'Erreur : {e}'); return jsonify({'erreur': 'Erreur interne du serveur'}), 500
 
 
 @app.route('/livraisons', methods=['GET'])
@@ -651,7 +662,7 @@ def get_livraisons():
     try:
         return jsonify(execute_query("SELECT * FROM Livraison ORDER BY prix", fetch=True)), 200
     except Exception as e:
-        return jsonify({'erreur': str(e)}), 500
+        app.logger.error(f'Erreur : {e}'); return jsonify({'erreur': 'Erreur interne du serveur'}), 500
 
 
 # =================================================================
@@ -666,7 +677,9 @@ def ajouter_produit():
     Valide le prix et les clés étrangères avant l'appel.
     """
     try:
-        donnees        = request.get_json()
+        donnees        = request.get_json(force=True, silent=True)
+        if not donnees:
+            return jsonify({'erreur': 'Données manquantes'}), 400
         nom            = donnees.get('nom', '').strip()
         description    = donnees.get('description', '').strip()
         prix           = donnees.get('prix')
@@ -699,7 +712,7 @@ def ajouter_produit():
         return jsonify({'message': 'Produit ajouté avec succès'}), 201
 
     except Exception as e:
-        return jsonify({'erreur': str(e)}), 500
+        app.logger.error(f'Erreur : {e}'); return jsonify({'erreur': 'Erreur interne du serveur'}), 500
 
 
 @app.route('/admin/commandes', methods=['GET'])
@@ -713,7 +726,7 @@ def get_toutes_commandes():
         )
         return jsonify(commandes), 200
     except Exception as e:
-        return jsonify({'erreur': str(e)}), 500
+        app.logger.error(f'Erreur : {e}'); return jsonify({'erreur': 'Erreur interne du serveur'}), 500
 
 
 @app.route('/admin/commande/<int:id_commande>/statut', methods=['PUT'])
@@ -724,7 +737,9 @@ def mettre_a_jour_statut(id_commande):
     Valide que la valeur correspond au ENUM du schéma SQL.
     """
     try:
-        donnees = request.get_json()
+        donnees = request.get_json(force=True, silent=True)
+        if not donnees:
+            return jsonify({'erreur': 'Données manquantes'}), 400
         statut  = donnees.get('statut', '').strip()
 
         statuts_valides = {'en_attente', 'payee', 'expediee', 'livree', 'annulee'}
@@ -738,7 +753,7 @@ def mettre_a_jour_statut(id_commande):
         return jsonify({'message': 'Statut mis à jour'}), 200
 
     except Exception as e:
-        return jsonify({'erreur': str(e)}), 500
+        app.logger.error(f'Erreur : {e}'); return jsonify({'erreur': 'Erreur interne du serveur'}), 500
 
 
 @app.route('/admin/stocks', methods=['GET'])
@@ -754,7 +769,7 @@ def get_stocks():
         )
         return jsonify(stocks), 200
     except Exception as e:
-        return jsonify({'erreur': str(e)}), 500
+        app.logger.error(f'Erreur : {e}'); return jsonify({'erreur': 'Erreur interne du serveur'}), 500
 
 
 @app.route('/admin/stock/<int:id_produit>', methods=['PUT'])
@@ -762,7 +777,9 @@ def get_stocks():
 def mettre_a_jour_stock_admin(id_produit):
     """Met à jour la quantité en stock d'un produit (réapprovisionnement)."""
     try:
-        donnees  = request.get_json()
+        donnees  = request.get_json(force=True, silent=True)
+        if not donnees:
+            return jsonify({'erreur': 'Données manquantes'}), 400
         quantite = donnees.get('quantite')
 
         try:
@@ -779,7 +796,95 @@ def mettre_a_jour_stock_admin(id_produit):
         return jsonify({'message': 'Stock mis à jour'}), 200
 
     except Exception as e:
-        return jsonify({'erreur': str(e)}), 500
+        app.logger.error(f'Erreur : {e}'); return jsonify({'erreur': 'Erreur interne du serveur'}), 500
+
+
+@app.route('/admin/statistiques', methods=['GET'])
+@admin_requis
+def get_statistiques():
+    """
+    Retourne des statistiques agrégées sur les commandes par statut.
+    Utilise GROUP BY + COUNT + SUM pour produire un résumé en une seule requête.
+    """
+    try:
+        stats = execute_query(
+            """SELECT statut,
+                      COUNT(*)       AS nb_commandes,
+                      SUM(total)     AS revenus_total,
+                      AVG(total)     AS panier_moyen,
+                      MIN(total)     AS commande_min,
+                      MAX(total)     AS commande_max
+               FROM Commande
+               GROUP BY statut
+               ORDER BY nb_commandes DESC""",
+            fetch=True
+        )
+        return jsonify(stats), 200
+    except Exception as e:
+        app.logger.error(f"Erreur statistiques : {e}")
+        return jsonify({'erreur': 'Erreur interne du serveur'}), 500
+
+
+@app.route('/admin/promotion', methods=['POST'])
+@admin_requis
+def appliquer_promotion():
+    """
+    Applique une réduction en pourcentage sur tous les produits actifs
+    d'une catégorie donnée via la procédure stockée appliquer_promotion_categorie.
+    """
+    try:
+        donnees      = request.get_json(force=True, silent=True)
+        if not donnees:
+            return jsonify({'erreur': 'Données manquantes'}), 400
+        id_categorie = donnees.get('id_categorie')
+        pourcentage  = donnees.get('pourcentage')
+
+        if not valider_entier_positif(id_categorie):
+            return jsonify({'erreur': 'id_categorie invalide'}), 400
+        try:
+            pourcentage = float(pourcentage)
+            if pourcentage <= 0 or pourcentage >= 100:
+                raise ValueError
+        except (ValueError, TypeError):
+            return jsonify({'erreur': 'Le pourcentage doit être entre 1 et 99'}), 400
+
+        call_procedure('appliquer_promotion_categorie', (int(id_categorie), pourcentage))
+        return jsonify({'message': f'Promotion de {pourcentage}% appliquée à la catégorie {id_categorie}'}), 200
+
+    except Exception as e:
+        app.logger.error(f"Erreur promotion : {e}")
+        return jsonify({'erreur': 'Erreur interne du serveur'}), 500
+
+
+@app.route('/admin/reapprovisionner', methods=['POST'])
+@admin_requis
+def reapprovisionner():
+    """
+    Réapprovisionne tous les stocks sous un seuil donné
+    via la procédure stockée reapprovisionner_stock.
+    """
+    try:
+        donnees        = request.get_json(force=True, silent=True)
+        if not donnees:
+            return jsonify({'erreur': 'Données manquantes'}), 400
+        seuil          = donnees.get('seuil')
+        quantite_ajout = donnees.get('quantite_ajout')
+
+        try:
+            seuil          = int(seuil)
+            quantite_ajout = int(quantite_ajout)
+            if seuil < 0 or quantite_ajout <= 0:
+                raise ValueError
+        except (ValueError, TypeError):
+            return jsonify({'erreur': 'Seuil et quantité d\'ajout doivent être des entiers positifs'}), 400
+
+        call_procedure('reapprovisionner_stock', (seuil, quantite_ajout))
+        return jsonify({'message': f'Stocks sous {seuil} unités réapprovisionnés de {quantite_ajout} unités'}), 200
+
+    except Exception as e:
+        app.logger.error(f"Erreur réapprovisionnement : {e}")
+        return jsonify({'erreur': 'Erreur interne du serveur'}), 500
+
 
 # =================================================================
 # POINT D'ENTRÉE

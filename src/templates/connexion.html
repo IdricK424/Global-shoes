@@ -121,8 +121,8 @@
 
             <!-- Onglets -->
             <div class="onglets" role="tablist">
-                <button class="onglet actif" onclick="basculerOnglet('connexion')" role="tab" id="tab-connexion">Connexion</button>
-                <button class="onglet" onclick="basculerOnglet('inscription')" role="tab" id="tab-inscription">Inscription</button>
+                <button class="onglet actif" onclick="basculerOnglet('connexion')" role="tab" id="tab-connexion" aria-selected="true" aria-controls="panneau-connexion">Connexion</button>
+                <button class="onglet" onclick="basculerOnglet('inscription')" role="tab" id="tab-inscription" aria-selected="false" aria-controls="panneau-inscription">Inscription</button>
             </div>
 
             <!-- Alerte globale -->
@@ -186,10 +186,15 @@
     <script>
         /* --- Bascule entre les onglets Connexion / Inscription --- */
         function basculerOnglet(onglet) {
-            document.querySelectorAll('.onglet').forEach(o => o.classList.remove('actif'));
+            document.querySelectorAll('.onglet').forEach(o => {
+                o.classList.remove('actif');
+                o.setAttribute('aria-selected', 'false');
+            });
             document.querySelectorAll('.panneau-formulaire').forEach(p => p.classList.remove('actif'));
 
-            document.getElementById(`tab-${onglet}`).classList.add('actif');
+            const tabActif = document.getElementById(`tab-${onglet}`);
+            tabActif.classList.add('actif');
+            tabActif.setAttribute('aria-selected', 'true');
             document.getElementById(`panneau-${onglet}`).classList.add('actif');
 
             // Efface les alertes lors du changement d'onglet
